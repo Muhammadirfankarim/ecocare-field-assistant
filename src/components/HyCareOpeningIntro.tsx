@@ -17,6 +17,7 @@ import { triggerHaptic } from '@/lib/nativeBridge';
 import { hycareAudio, HyCareAudioState } from '@/lib/hycareAudioEngine';
 
 export type IntroPhase =
+  | 'GATE'
   | 'IGNITE'
   | 'LOGO_REVEAL'
   | 'TITLE_REVEAL'
@@ -64,7 +65,7 @@ export default function HyCareOpeningIntro({
   onEnterStart,
   onComplete,
 }: HyCareOpeningIntroProps) {
-  const [phase, setPhase] = useState<IntroPhase>('IGNITE');
+  const [phase, setPhase] = useState<IntroPhase>('GATE');
   const [tilt, setTilt] = useState<{ rx: number; ry: number }>({ rx: 0, ry: 0 });
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [audioState, setAudioState] = useState<HyCareAudioState>(() =>
@@ -72,56 +73,8 @@ export default function HyCareOpeningIntro({
   );
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const phaseRef = useRef<IntroPhase>('IGNITE');
+  const phaseRef = useRef<IntroPhase>('GATE');
   const timersRef = useRef<number[]>([]);
-
-  useEffect(() => {
-    const unsubscribe = hycareAudio.subscribe(setAudioState);
-    void hycareAudio.tryStartOpeningAudio();
-    return unsubscribe;
-  }, []);
-
-  // Unlock browser-blocked autoplay on first general interaction outside CTA / Audio controls
-  useEffect(() => {
-    if (!audioState.isAutoplayBlocked || audioState.isMuted) return;
-
-    const removeListeners = () => {
-      window.removeEventListener('pointerdown', handleUnlockGesture, {
-        capture: true,
-      });
-      window.removeEventListener('touchstart', handleUnlockGesture, {
-        capture: true,
-      });
-      window.removeEventListener('keydown', handleUnlockGesture, {
-        capture: true,
-      });
-    };
-
-    const handleUnlockGesture = (e: Event) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target?.closest(
-          '[data-hycare-login-btn="true"], [data-hycare-audio-btn="true"]'
-        )
-      ) {
-        return;
-      }
-      removeListeners();
-      void hycareAudio.unlockFromUserGesture();
-    };
-
-    window.addEventListener('pointerdown', handleUnlockGesture, {
-      capture: true,
-    });
-    window.addEventListener('touchstart', handleUnlockGesture, {
-      capture: true,
-    });
-    window.addEventListener('keydown', handleUnlockGesture, {
-      capture: true,
-    });
-
-    return removeListeners;
-  }, [audioState.isAutoplayBlocked, audioState.isMuted]);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -140,7 +93,7 @@ export default function HyCareOpeningIntro({
     timersRef.current = [];
   }, []);
 
-  // Body scroll lock & choreographed opening timeline (StrictMode-safe)
+  // Body scroll lock, audio subscription & preloading while resting at Tap-to-Enter Gate
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -148,38 +101,17 @@ export default function HyCareOpeningIntro({
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (motionQuery.matches) {
       setReducedMotion(true);
-      setPhase('READY');
-      return () => {
-        document.body.style.overflow = prevOverflow;
-        clearAllTimers();
-      };
     }
 
-    registerTimer(() => {
-      setPhase((curr) => (curr === 'IGNITE' ? 'LOGO_REVEAL' : curr));
-      triggerHaptic('medium').catch(() => undefined);
-    }, 750);
-
-    registerTimer(() => {
-      setPhase((curr) =>
-        curr === 'IGNITE' || curr === 'LOGO_REVEAL' ? 'TITLE_REVEAL' : curr
-      );
-    }, 1850);
-
-    registerTimer(() => {
-      setPhase((curr) =>
-        curr === 'IGNITE' || curr === 'LOGO_REVEAL' || curr === 'TITLE_REVEAL'
-          ? 'READY'
-          : curr
-      );
-      triggerHaptic('light').catch(() => undefined);
-    }, 3200);
+    const unsubscribe = hycareAudio.subscribe(setAudioState);
+    hycareAudio.preloadAll();
 
     return () => {
+      unsubscribe();
       document.body.style.overflow = prevOverflow;
       clearAllTimers();
     };
-  }, [clearAllTimers, registerTimer]);
+  }, [clearAllTimers]);
 
   // 3D spatial depth particle & energy streak field (<canvas>)
   useEffect(() => {
@@ -241,7 +173,8 @@ export default function HyCareOpeningIntro({
 
       const currentPhase = phaseRef.current;
       let speed = 5.5;
-      if (currentPhase === 'IGNITE') speed = 9.5;
+      if (currentPhase === 'GATE') speed = 1.6;
+      else if (currentPhase === 'IGNITE') speed = 9.5;
       else if (currentPhase === 'LOGO_REVEAL') speed = 7.5;
       else if (currentPhase === 'AUTHENTICATING') speed = 11.5;
       else if (currentPhase === 'EXITING' || currentPhase === 'DONE') speed = 38.0;
@@ -311,6 +244,43 @@ export default function HyCareOpeningIntro({
     };
   }, []);
 
+  const handleEnterExperience = useCallback(() => {
+    if (phaseRef.current !== 'GATE') return;
+    phaseRef.current = 'IGNITE';
+
+    clearAllTimers();
+    triggerHaptic('medium').catch(() => undefined);
+    hycareAudio.startExperienceFromGate();
+
+    if (reducedMotion) {
+      phaseRef.current = 'READY';
+      setPhase('READY');
+      return;
+    }
+
+    setPhase('IGNITE');
+
+    registerTimer(() => {
+      setPhase((curr) => (curr === 'IGNITE' ? 'LOGO_REVEAL' : curr));
+      triggerHaptic('medium').catch(() => undefined);
+    }, 550);
+
+    registerTimer(() => {
+      setPhase((curr) =>
+        curr === 'IGNITE' || curr === 'LOGO_REVEAL' ? 'TITLE_REVEAL' : curr
+      );
+    }, 1500);
+
+    registerTimer(() => {
+      setPhase((curr) =>
+        curr === 'IGNITE' || curr === 'LOGO_REVEAL' || curr === 'TITLE_REVEAL'
+          ? 'READY'
+          : curr
+      );
+      triggerHaptic('light').catch(() => undefined);
+    }, 2750);
+  }, [clearAllTimers, reducedMotion, registerTimer]);
+
   const handleSkipIntro = useCallback(() => {
     if (
       phaseRef.current === 'IGNITE' ||
@@ -325,6 +295,7 @@ export default function HyCareOpeningIntro({
 
   const handleSalesLogin = useCallback(() => {
     if (phaseRef.current !== 'READY') return;
+    phaseRef.current = 'AUTHENTICATING';
 
     clearAllTimers();
     triggerHaptic('success').catch(() => undefined);
@@ -342,17 +313,20 @@ export default function HyCareOpeningIntro({
     }, 1220);
   }, [clearAllTimers, onComplete, onEnterStart, registerTimer]);
 
-  // Keyboard support for Enter/Space when Ready
+  // Keyboard support for Enter/Space during GATE and Enter when READY
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (phaseRef.current === 'READY' && e.key === 'Enter') {
+      if (phaseRef.current === 'GATE' && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        handleEnterExperience();
+      } else if (phaseRef.current === 'READY' && e.key === 'Enter') {
         e.preventDefault();
         handleSalesLogin();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleSalesLogin]);
+  }, [handleEnterExperience, handleSalesLogin]);
 
   // Subtle 3D parallax pointer tracking on desktop when interactive
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -369,7 +343,8 @@ export default function HyCareOpeningIntro({
     setTilt({ rx: 0, ry: 0 });
   };
 
-  const showLogo = phase !== 'IGNITE';
+  const isGate = phase === 'GATE';
+  const showLogo = phase !== 'GATE' && phase !== 'IGNITE';
   const showTitle =
     phase === 'TITLE_REVEAL' ||
     phase === 'READY' ||
@@ -386,11 +361,19 @@ export default function HyCareOpeningIntro({
       role="dialog"
       aria-modal="true"
       aria-label="Pembukaan Selamat Datang di HyCare"
+      onClick={(e) => {
+        if (phaseRef.current === 'GATE') {
+          const target = e.target as HTMLElement | null;
+          if (!target?.closest('[data-hycare-audio-btn="true"]')) {
+            handleEnterExperience();
+          }
+        }
+      }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       className={`fixed inset-0 z-[100] h-[100dvh] w-full overflow-hidden safe-pt safe-pb flex flex-col items-center justify-center bg-[#020c08] select-none ${
-        isExiting ? 'hycare-anim-warp-exit pointer-events-none' : ''
-      }`}
+        isGate ? 'cursor-pointer' : ''
+      } ${isExiting ? 'hycare-anim-warp-exit pointer-events-none' : ''}`}
     >
       {/* 1. Cinema Backdrop Gradient */}
       <div
@@ -405,32 +388,34 @@ export default function HyCareOpeningIntro({
         className="absolute inset-0 h-full w-full pointer-events-none"
       />
 
-      {/* 3. Netflix-inspired Spectral Light Ribbons sweeping vertically */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 flex items-center justify-center gap-4 sm:gap-8 pointer-events-none overflow-hidden"
-      >
-        <span
-          className="h-[85vh] w-1.5 sm:w-2.5 rounded-full bg-gradient-to-b from-transparent via-emerald-400/70 to-transparent blur-[2px] hycare-anim-beam"
-          style={{ animationDelay: '0ms' }}
-        />
-        <span
-          className="h-[95vh] w-2 sm:w-4 rounded-full bg-gradient-to-b from-transparent via-teal-300/80 to-transparent blur-[3px] hycare-anim-beam"
-          style={{ animationDelay: '160ms' }}
-        />
-        <span
-          className="h-[78vh] w-1 sm:w-2 rounded-full bg-gradient-to-b from-transparent via-cyan-300/65 to-transparent blur-[2px] hycare-anim-beam"
-          style={{ animationDelay: '300ms' }}
-        />
-        <span
-          className="h-[90vh] w-2 sm:w-3 rounded-full bg-gradient-to-b from-transparent via-emerald-500/75 to-transparent blur-[3px] hycare-anim-beam"
-          style={{ animationDelay: '440ms' }}
-        />
-        <span
-          className="h-[72vh] w-1 sm:w-2 rounded-full bg-gradient-to-b from-transparent via-amber-300/45 to-transparent blur-[2px] hycare-anim-beam"
-          style={{ animationDelay: '580ms' }}
-        />
-      </div>
+      {/* 3. Netflix-inspired Spectral Light Ribbons sweeping vertically (explode on Enter) */}
+      {!isGate && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 flex items-center justify-center gap-4 sm:gap-8 pointer-events-none overflow-hidden"
+        >
+          <span
+            className="h-[85vh] w-1.5 sm:w-2.5 rounded-full bg-gradient-to-b from-transparent via-emerald-400/70 to-transparent blur-[2px] hycare-anim-beam"
+            style={{ animationDelay: '0ms' }}
+          />
+          <span
+            className="h-[95vh] w-2 sm:w-4 rounded-full bg-gradient-to-b from-transparent via-teal-300/80 to-transparent blur-[3px] hycare-anim-beam"
+            style={{ animationDelay: '160ms' }}
+          />
+          <span
+            className="h-[78vh] w-1 sm:w-2 rounded-full bg-gradient-to-b from-transparent via-cyan-300/65 to-transparent blur-[2px] hycare-anim-beam"
+            style={{ animationDelay: '300ms' }}
+          />
+          <span
+            className="h-[90vh] w-2 sm:w-3 rounded-full bg-gradient-to-b from-transparent via-emerald-500/75 to-transparent blur-[3px] hycare-anim-beam"
+            style={{ animationDelay: '440ms' }}
+          />
+          <span
+            className="h-[72vh] w-1 sm:w-2 rounded-full bg-gradient-to-b from-transparent via-amber-300/45 to-transparent blur-[2px] hycare-anim-beam"
+            style={{ animationDelay: '580ms' }}
+          />
+        </div>
+      )}
 
       {/* 4. Dolby Atmos-inspired 3D Concentric Tilted Acoustic Sonar Rings */}
       <div
@@ -455,12 +440,9 @@ export default function HyCareOpeningIntro({
       <button
         type="button"
         data-hycare-audio-btn="true"
-        onClick={() => {
-          if (audioState.isAutoplayBlocked && !audioState.isMuted) {
-            void hycareAudio.unlockFromUserGesture();
-          } else {
-            void hycareAudio.toggleMute();
-          }
+        onClick={(e) => {
+          e.stopPropagation();
+          void hycareAudio.toggleMute();
         }}
         aria-label={
           audioState.isMuted
@@ -521,7 +503,71 @@ export default function HyCareOpeningIntro({
               : undefined,
         }}
       >
-        {/* Phase >= LOGO_REVEAL: 3D Crystal Medallion Emblem */}
+        {isGate ? (
+          <div className="flex flex-col items-center hycare-anim-popup">
+            {/* Breathing Circular Crystal Medallion */}
+            <div className="relative mb-6 flex items-center justify-center">
+              <div
+                aria-hidden="true"
+                className="absolute -inset-3 rounded-full bg-[conic-gradient(from_0deg,_rgba(16,185,129,0.75),_rgba(34,211,238,0.2),_rgba(251,191,36,0.45),_rgba(20,184,166,0.8),_rgba(16,185,129,0.75))] blur-lg opacity-70 hycare-anim-rim-spin"
+              />
+              <div className="relative h-24 w-24 sm:h-28 sm:w-28 rounded-full bg-gradient-to-br from-white via-emerald-50 to-teal-100 p-4 shadow-[0_0_55px_rgba(16,185,129,0.42)] border border-white/80 flex items-center justify-center">
+                <Image
+                  src="/hycare-icon.png"
+                  alt="Logo HyCare EcoCare"
+                  width={80}
+                  height={80}
+                  className="object-contain drop-shadow-sm"
+                  priority
+                />
+              </div>
+            </div>
+
+            {/* Eyebrow */}
+            <p className="text-[11px] sm:text-xs font-extrabold tracking-[0.36em] uppercase text-emerald-300/90 mb-6">
+              PT ECOCARE INDO PASIFIK TBK
+            </p>
+
+            {/* Glowing Centered Tap-to-Enter Portal Button */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleEnterExperience();
+              }}
+              autoFocus
+              className="group relative rounded-2xl p-[1.5px] bg-gradient-to-r from-emerald-400 via-cyan-300 to-teal-400 hycare-anim-cta-glow transition-transform duration-200 hover:scale-[1.04] active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-cyan-300/70"
+            >
+              <div className="relative rounded-[14.5px] bg-gradient-to-r from-emerald-950/95 via-emerald-900/95 to-teal-950/95 px-7 py-4 flex items-center gap-4 overflow-hidden">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/15 to-transparent skew-x-12"
+                />
+                <div className="relative z-10 h-11 w-11 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0 group-hover:bg-emerald-400 group-hover:text-emerald-950 transition-colors">
+                  <Volume2 className="h-5 w-5" />
+                </div>
+                <div className="relative z-10 text-left">
+                  <span className="block text-base sm:text-lg font-extrabold text-white tracking-wide leading-tight">
+                    Tap to Enter
+                  </span>
+                  <span className="block text-xs font-semibold text-emerald-200/90 mt-0.5 flex items-center gap-1">
+                    <Sparkles className="h-3 w-3 text-cyan-300" />
+                    <span>Mulai Pengalaman HyCare</span>
+                  </span>
+                </div>
+                <div className="relative z-10 h-9 w-9 rounded-full bg-emerald-400/20 border border-emerald-300/40 flex items-center justify-center text-emerald-200 group-hover:translate-x-1 group-hover:bg-emerald-300 group-hover:text-emerald-950 transition-all shrink-0">
+                  <ArrowRight className="h-4 w-4" />
+                </div>
+              </div>
+            </button>
+
+            <p className="mt-4 text-[11px] sm:text-xs font-medium text-emerald-200/65">
+              Klik di mana saja atau tekan Enter untuk memulai dengan audio
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Phase >= LOGO_REVEAL: 3D Crystal Medallion Emblem */}
         <div
           className={`relative mb-7 transition-all duration-700 ${
             showLogo ? 'opacity-100' : 'opacity-0 scale-50'
@@ -654,6 +700,8 @@ export default function HyCareOpeningIntro({
             </div>
           )}
         </div>
+          </>
+        )}
       </div>
 
       {/* 6. Ambient Dolby Atmos Spatial Sound-Wave Visualizer */}

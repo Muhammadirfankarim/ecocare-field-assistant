@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   title: 'Hycare — Solusi Kebersihan Gedung Pintar',
   description:
     'Hycare: Sistem Rekomendasi Solusi Kebersihan & Sanitasi Gedung oleh PT EcoCare Indo Pasifik Tbk.',
+  other: {
+    google: 'notranslate',
+  },
   icons: {
     icon: [
       { url: '/favicon.ico' },
@@ -35,7 +38,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id">
+    <html lang="id" translate="no" className="notranslate">
       <body className={`${inter.className} bg-slate-50 text-slate-900 antialiased`}>
         {children}
       </body>

@@ -494,7 +494,122 @@ class HyCareAudioEngine {
   }
 
   /**
-   * Called immediately on mount when HyCareOpeningIntro renders.
+   * Preloads all WAV assets during the GATE stage so Tap-to-Enter playback is instantaneous.
+   */
+  public preloadAll(): void {
+    if (!this.isBrowser()) return;
+    this.ensureAudioElements();
+  }
+
+  /**
+   * Called synchronously inside the "Tap to Enter" user gesture handler.
+   * Zero awaits prior to .play() so Edge, Chrome, Safari & mobile WebViews
+   * always honor the user activation token for both BGM and "Welcome to HyCare".
+   */
+  public startExperienceFromGate(): void {
+    if (!this.isBrowser()) return;
+    this.ensureAudioElements();
+    this.hasSupersededOpeningVo = false;
+
+    if (this.state.isMuted) return;
+
+    this.voSeq += 1;
+    const seq = this.voSeq;
+    this.clearVoTimers();
+    this.cancelVolumeRamp();
+    this.stopVoiceElements();
+
+    // Start ambient BGM synchronously at ducked gain while VO speaks
+    if (this.bgmAudio) {
+      try {
+        this.bgmAudio.volume = BGM_DUCKED_VOL;
+        void this.bgmAudio
+          .play()
+          .then(() => {
+            this.setState({ isPlayingBgm: true, isAutoplayBlocked: false });
+          })
+          .catch(() => undefined);
+      } catch {
+        // Ignore
+      }
+    }
+
+    const meta = VOICEOVER_META.WELCOME;
+    const finishVoiceover = () => {
+      if (seq !== this.voSeq) return;
+      this.clearVoTimers();
+      if (this.welcomeAudio) {
+        this.welcomeAudio.onended = null;
+        this.welcomeAudio.onerror = null;
+      }
+      this.activeUtterance = null;
+      this.setState({
+        isVoiceoverActive: false,
+        activeVoiceoverLabel: null,
+      });
+
+      this.releaseTimerId = window.setTimeout(() => {
+        if (seq !== this.voSeq) return;
+        this.unduckBgm(750);
+      }, 120);
+    };
+
+    if (this.welcomeAudio) {
+      try {
+        this.welcomeAudio.currentTime = 0;
+        this.welcomeAudio.onended = finishVoiceover;
+        this.welcomeAudio.onerror = () => {
+          void this.trySpeechSynthesisFallback(
+            'WELCOME',
+            seq,
+            true,
+            finishVoiceover
+          ).then((ok) => {
+            if (!ok) finishVoiceover();
+          });
+        };
+
+        this.hasPlayedOpeningVo = true;
+        this.setState({
+          isAutoplayBlocked: false,
+          isVoiceoverActive: true,
+          activeVoiceoverLabel: meta.label,
+        });
+        this.watchdogTimerId = window.setTimeout(
+          finishVoiceover,
+          WELCOME_WATCHDOG_MS
+        );
+
+        const playPromise = this.welcomeAudio.play();
+        void playPromise.catch(() => {
+          if (seq !== this.voSeq) return;
+          void this.trySpeechSynthesisFallback(
+            'WELCOME',
+            seq,
+            true,
+            finishVoiceover
+          ).then((ok) => {
+            if (!ok) finishVoiceover();
+          });
+        });
+        return;
+      } catch {
+        // Fall through to speechSynthesis fallback
+      }
+    }
+
+    void this.trySpeechSynthesisFallback(
+      'WELCOME',
+      seq,
+      true,
+      finishVoiceover
+    ).then((ok) => {
+      if (!ok) finishVoiceover();
+    });
+  }
+
+  /**
+   * Called immediately on mount when HyCareOpeningIntro renders without gate.
    * Launches BGM + "Welcome to HyCare" straight away via direct HTMLAudioElement.
    */
   public async tryStartOpeningAudio(): Promise<void> {
@@ -530,7 +645,7 @@ class HyCareAudioEngine {
   }
 
   /**
-   * Called on "Click Here — Login sebagai Sales".
+   * Called synchronously on "Click Here — Login sebagai Sales".
    * Plays login chime + "Let's get into work" with dynamic ducking persisting into Home.
    */
   public async playLoginSequence(): Promise<void> {
@@ -552,6 +667,19 @@ class HyCareAudioEngine {
 
     this.ensureAudioElements();
 
+    // Start BGM & chime synchronously inside the click gesture
+    if (this.bgmAudio && this.bgmAudio.paused) {
+      try {
+        this.bgmAudio.volume = BGM_DUCKED_VOL;
+        void this.bgmAudio
+          .play()
+          .then(() => this.setState({ isPlayingBgm: true }))
+          .catch(() => undefined);
+      } catch {
+        // Ignore
+      }
+    }
+
     if (this.chimeAudio) {
       try {
         this.chimeAudio.currentTime = 0;
@@ -562,7 +690,6 @@ class HyCareAudioEngine {
       }
     }
 
-    await this.ensureBgmPlaying();
     await this.playVoiceover('LOGIN', false);
   }
 
