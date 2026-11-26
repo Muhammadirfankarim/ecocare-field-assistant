@@ -36,6 +36,8 @@ import {
   Loader2,
   X,
   Navigation,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   AreaRecommendationGroup,
@@ -62,6 +64,7 @@ import {
   reverseGeocodeCoords,
 } from '@/lib/nativeBridge';
 import HyCareOpeningIntro from '@/components/HyCareOpeningIntro';
+import { hycareAudio, HyCareAudioState } from '@/lib/hycareAudioEngine';
 
 const STORAGE_KEY = 'hycare_records_v1';
 const LEGACY_STORAGE_KEY = 'ecocare_hygiematch_records_v1';
@@ -416,6 +419,9 @@ function getAreaHeaderBadge(areaId: string) {
 export default function EcoCareHygieMatchPage() {
   const [showOpeningIntro, setShowOpeningIntro] = useState<boolean>(true);
   const [isHomeRevealed, setIsHomeRevealed] = useState<boolean>(false);
+  const [audioState, setAudioState] = useState<HyCareAudioState>(() =>
+    hycareAudio.getState()
+  );
   const [activeTab, setActiveTab] = useState<'survey' | 'riwayat'>('survey');
   const [activeZoneAccordion, setActiveZoneAccordion] = useState<number>(1);
   const [formData, setFormData] = useState<SurveyObservationInput>(PRESET_CORPORATE);
@@ -466,6 +472,11 @@ export default function EcoCareHygieMatchPage() {
     mapsUrl: string;
     activeFormat: 'FULL_WITH_GPS' | 'STREET_ONLY' | 'COORDS_ONLY';
   } | null>(null);
+
+  // Sinkronisasi state audio & ducking dari hycareAudioEngine
+  useEffect(() => {
+    return hycareAudio.subscribe(setAudioState);
+  }, []);
 
   // Inisialisasi Native Mobile OS & Ambil riwayat dari LocalStorage saat pertama buka
   useEffect(() => {
@@ -880,34 +891,81 @@ _Dianalisis menggunakan sistem rekomendasi cerdas Hycare_`;
             </div>
           </div>
 
-          {/* Tab Navigasi Sederhana */}
-          <div className="flex items-center bg-emerald-950/60 p-1 rounded-xl border border-white/10 self-start sm:self-auto">
+          {/* Tab Navigasi Sederhana + Audio Toggle */}
+          <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+            <div className="flex items-center bg-emerald-950/60 p-1 rounded-xl border border-white/10">
+              <button
+                type="button"
+                onClick={() => setActiveTab('survey')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
+                  activeTab === 'survey'
+                    ? 'bg-white text-emerald-950 shadow-sm'
+                    : 'text-emerald-100/80 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                <ClipboardCheck className="h-4 w-4" />
+                <span>Form Survei & Solusi</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('riwayat')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
+                  activeTab === 'riwayat'
+                    ? 'bg-white text-emerald-950 shadow-sm'
+                    : 'text-emerald-100/80 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                <History className="h-4 w-4" />
+                <span>Data Tersimpan</span>
+                <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500 text-white font-bold">
+                  {savedRecords.length}
+                </span>
+              </button>
+            </div>
+
             <button
               type="button"
-              onClick={() => setActiveTab('survey')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
-                activeTab === 'survey'
-                  ? 'bg-white text-emerald-950 shadow-sm'
-                  : 'text-emerald-100/80 hover:text-white hover:bg-white/10'
+              onClick={() => {
+                void hycareAudio.toggleMute();
+              }}
+              aria-label={
+                audioState.isMuted
+                  ? 'Aktifkan Musik Latar HyCare'
+                  : 'Matikan Musik Latar HyCare'
+              }
+              title={
+                audioState.isMuted
+                  ? 'Aktifkan Musik Latar HyCare'
+                  : 'Matikan Musik Latar HyCare'
+              }
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-all ${
+                audioState.isMuted
+                  ? 'bg-emerald-950/60 border-white/10 text-emerald-100/70 hover:text-white hover:bg-white/10'
+                  : 'bg-emerald-900/70 border-emerald-400/40 text-emerald-100 hover:bg-emerald-800/80 shadow-sm'
               }`}
             >
-              <ClipboardCheck className="h-4 w-4" />
-              <span>Form Survei & Solusi</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('riwayat')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
-                activeTab === 'riwayat'
-                  ? 'bg-white text-emerald-950 shadow-sm'
-                  : 'text-emerald-100/80 hover:text-white hover:bg-white/10'
-              }`}
-            >
-              <History className="h-4 w-4" />
-              <span>Data Tersimpan</span>
-              <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500 text-white font-bold">
-                {savedRecords.length}
+              {audioState.isMuted ? (
+                <VolumeX className="h-4 w-4 text-emerald-200/70 shrink-0" />
+              ) : (
+                <Volume2 className="h-4 w-4 text-emerald-300 shrink-0" />
+              )}
+              <span className="hidden sm:inline">
+                {audioState.isMuted
+                  ? 'Mati'
+                  : audioState.isVoiceoverActive
+                  ? 'VO...'
+                  : 'Audio'}
               </span>
+              {!audioState.isMuted && audioState.isPlayingBgm && (
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full shrink-0 ${
+                    audioState.isVoiceoverActive
+                      ? 'bg-cyan-300 animate-ping'
+                      : 'bg-emerald-400'
+                  }`}
+                />
+              )}
             </button>
           </div>
         </div>

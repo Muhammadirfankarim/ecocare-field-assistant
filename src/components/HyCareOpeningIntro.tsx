@@ -10,8 +10,11 @@ import {
   Sparkles,
   UserCheck,
   SkipForward,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { triggerHaptic } from '@/lib/nativeBridge';
+import { hycareAudio, HyCareAudioState } from '@/lib/hycareAudioEngine';
 
 export type IntroPhase =
   | 'IGNITE'
@@ -64,10 +67,61 @@ export default function HyCareOpeningIntro({
   const [phase, setPhase] = useState<IntroPhase>('IGNITE');
   const [tilt, setTilt] = useState<{ rx: number; ry: number }>({ rx: 0, ry: 0 });
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
+  const [audioState, setAudioState] = useState<HyCareAudioState>(() =>
+    hycareAudio.getState()
+  );
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const phaseRef = useRef<IntroPhase>('IGNITE');
   const timersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    const unsubscribe = hycareAudio.subscribe(setAudioState);
+    void hycareAudio.tryStartOpeningAudio();
+    return unsubscribe;
+  }, []);
+
+  // Unlock browser-blocked autoplay on first general interaction outside CTA / Audio controls
+  useEffect(() => {
+    if (!audioState.isAutoplayBlocked || audioState.isMuted) return;
+
+    const removeListeners = () => {
+      window.removeEventListener('pointerdown', handleUnlockGesture, {
+        capture: true,
+      });
+      window.removeEventListener('touchstart', handleUnlockGesture, {
+        capture: true,
+      });
+      window.removeEventListener('keydown', handleUnlockGesture, {
+        capture: true,
+      });
+    };
+
+    const handleUnlockGesture = (e: Event) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.closest(
+          '[data-hycare-login-btn="true"], [data-hycare-audio-btn="true"]'
+        )
+      ) {
+        return;
+      }
+      removeListeners();
+      void hycareAudio.unlockFromUserGesture();
+    };
+
+    window.addEventListener('pointerdown', handleUnlockGesture, {
+      capture: true,
+    });
+    window.addEventListener('touchstart', handleUnlockGesture, {
+      capture: true,
+    });
+    window.addEventListener('keydown', handleUnlockGesture, {
+      capture: true,
+    });
+
+    return removeListeners;
+  }, [audioState.isAutoplayBlocked, audioState.isMuted]);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -274,6 +328,7 @@ export default function HyCareOpeningIntro({
 
     clearAllTimers();
     triggerHaptic('success').catch(() => undefined);
+    void hycareAudio.playLoginSequence();
     setPhase('AUTHENTICATING');
 
     registerTimer(() => {
@@ -396,6 +451,54 @@ export default function HyCareOpeningIntro({
         />
       </div>
 
+      {/* Top-left Audio & Voiceover Status Pill */}
+      <button
+        type="button"
+        data-hycare-audio-btn="true"
+        onClick={() => {
+          if (audioState.isAutoplayBlocked && !audioState.isMuted) {
+            void hycareAudio.unlockFromUserGesture();
+          } else {
+            void hycareAudio.toggleMute();
+          }
+        }}
+        aria-label={
+          audioState.isMuted
+            ? 'Aktifkan Audio HyCare'
+            : 'Matikan Audio HyCare'
+        }
+        className={`absolute top-5 left-4 sm:left-5 z-30 inline-flex items-center gap-2 rounded-full border backdrop-blur-md px-3.5 py-1.5 text-xs font-semibold transition-all max-w-[calc(100%-9.5rem)] ${
+          audioState.isMuted
+            ? 'bg-slate-900/60 hover:bg-slate-800/75 border-white/15 text-slate-300'
+            : 'bg-white/10 hover:bg-white/20 border-emerald-300/35 text-emerald-100'
+        }`}
+      >
+        {audioState.isMuted ? (
+          <VolumeX className="h-3.5 w-3.5 text-slate-300 shrink-0" />
+        ) : (
+          <Volume2 className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
+        )}
+        <span className="truncate">
+          {audioState.isMuted
+            ? 'Suara Mati'
+            : audioState.isVoiceoverActive && audioState.activeVoiceoverLabel
+            ? `VO: ${audioState.activeVoiceoverLabel}`
+            : 'Musik HyCare'}
+        </span>
+        {!audioState.isMuted && (
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 rounded-full shrink-0 ${
+              audioState.isVoiceoverActive
+                ? 'bg-cyan-300 animate-ping'
+                : audioState.isPlayingBgm
+                ? 'bg-emerald-400'
+                : 'bg-emerald-400/50'
+            }`}
+          />
+        )}
+      </button>
+
       {/* Skip Intro Button (visible while timeline is playing) */}
       {canSkip && (
         <button
@@ -490,6 +593,7 @@ export default function HyCareOpeningIntro({
             <div className="w-full max-w-sm flex flex-col items-center gap-3 hycare-anim-popup">
               <button
                 type="button"
+                data-hycare-login-btn="true"
                 onClick={handleSalesLogin}
                 autoFocus
                 className="group relative w-full sm:w-auto min-w-[290px] sm:min-w-[330px] rounded-2xl p-[1.5px] bg-gradient-to-r from-emerald-400 via-cyan-300 to-teal-400 hycare-anim-cta-glow transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-cyan-300/70"
