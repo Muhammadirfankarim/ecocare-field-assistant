@@ -26,3 +26,256 @@
   padding-right: env(safe-area-inset-right, 0px);
 }
 
+/* ============================================================================
+   HYCARE CINEMA 2D/3D OPENING INTRO ANIMATIONS (GPU-Accelerated)
+   ============================================================================ */
+.hycare-stage-3d {
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+
+@keyframes hycare-beam-sweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-12%, 0, 0) scaleY(0.35) scaleX(0.7);
+  }
+  25% {
+    opacity: 0.9;
+    transform: translate3d(0%, 0, 0) scaleY(1.08) scaleX(1.1);
+  }
+  65% {
+    opacity: 0.55;
+    transform: translate3d(6%, 0, 0) scaleY(1) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(18%, 0, 0) scaleY(1.3) scaleX(1.8);
+  }
+}
+
+@keyframes hycare-ring-expand {
+  0% {
+    opacity: 0;
+    transform: rotateX(70deg) scale(0.25);
+  }
+  20% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: rotateX(70deg) scale(2.35);
+  }
+}
+
+@keyframes hycare-logo-3d-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, -260px) rotateY(-28deg) rotateX(16deg) scale(0.42);
+    filter: blur(10px) brightness(1.6);
+  }
+  55% {
+    opacity: 1;
+    transform: translate3d(0, -4px, 32px) rotateY(8deg) rotateX(-4deg) scale(1.06);
+    filter: blur(0px) brightness(1.2);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateY(0deg) rotateX(0deg) scale(1);
+    filter: blur(0px) brightness(1);
+  }
+}
+
+@keyframes hycare-flare-sweep {
+  0% {
+    transform: translate3d(-150%, -20%, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(180%, 20%, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes hycare-tracking-in {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.85em;
+    transform: translate3d(0, 12px, -80px);
+    filter: blur(6px);
+  }
+  65% {
+    opacity: 1;
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    letter-spacing: 0.36em;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0px);
+  }
+}
+
+@keyframes hycare-hero-3d-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 28px, -180px) rotateX(24deg) scale(0.74);
+    filter: blur(10px);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 16px) rotateX(-3deg) scale(1.03);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateX(0deg) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes hycare-shimmer-text {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes hycare-eq-wave {
+  0%, 100% {
+    transform: scaleY(0.28);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 0.9;
+  }
+}
+
+@keyframes hycare-cta-glow {
+  0%, 100% {
+    box-shadow: 0 0 22px rgba(16, 185, 129, 0.35), 0 0 54px rgba(20, 184, 166, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 36px rgba(34, 211, 238, 0.55), 0 0 76px rgba(16, 185, 129, 0.38);
+  }
+}
+
+@keyframes hycare-popup-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 24px, -90px) scale(0.84);
+    filter: blur(6px);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 12px) scale(1.03);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes hycare-warp-exit {
+  0% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+    filter: blur(0px) brightness(1);
+  }
+  45% {
+    opacity: 0.85;
+    transform: scale(1.08) translate3d(0, 0, 60px);
+    filter: blur(2px) brightness(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22) translate3d(0, 0, 180px);
+    filter: blur(10px) brightness(1.45);
+  }
+}
+
+@keyframes hycare-rim-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.hycare-anim-beam {
+  animation: hycare-beam-sweep 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hycare-anim-ring {
+  animation: hycare-ring-expand 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.hycare-anim-logo-3d {
+  animation: hycare-logo-3d-in 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hycare-anim-flare {
+  animation: hycare-flare-sweep 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.hycare-anim-tracking {
+  animation: hycare-tracking-in 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hycare-anim-hero-3d {
+  animation: hycare-hero-3d-in 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hycare-shimmer-wordmark {
+  background-size: 220% 220%;
+  animation: hycare-shimmer-text 4.5s ease-in-out infinite;
+}
+
+.hycare-anim-eq {
+  transform-origin: bottom center;
+  animation: hycare-eq-wave 1.6s ease-in-out infinite;
+}
+
+.hycare-anim-cta-glow {
+  animation: hycare-cta-glow 2.4s ease-in-out infinite;
+}
+
+.hycare-anim-popup {
+  animation: hycare-popup-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hycare-anim-warp-exit {
+  animation: hycare-warp-exit 0.72s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+}
+
+.hycare-anim-rim-spin {
+  animation: hycare-rim-spin 7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hycare-anim-beam,
+  .hycare-anim-ring,
+  .hycare-anim-logo-3d,
+  .hycare-anim-flare,
+  .hycare-anim-tracking,
+  .hycare-anim-hero-3d,
+  .hycare-shimmer-wordmark,
+  .hycare-anim-eq,
+  .hycare-anim-cta-glow,
+  .hycare-anim-popup,
+  .hycare-anim-rim-spin {
+    animation: none !important;
+  }
+  .hycare-anim-warp-exit {
+    animation-duration: 0.2s !important;
+  }
+}
+

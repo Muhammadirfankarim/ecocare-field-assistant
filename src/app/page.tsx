@@ -61,6 +61,7 @@ import {
   isNativeMobile,
   reverseGeocodeCoords,
 } from '@/lib/nativeBridge';
+import HyCareOpeningIntro from '@/components/HyCareOpeningIntro';
 
 const STORAGE_KEY = 'hycare_records_v1';
 const LEGACY_STORAGE_KEY = 'ecocare_hygiematch_records_v1';
@@ -413,6 +414,8 @@ function getAreaHeaderBadge(areaId: string) {
 }
 
 export default function EcoCareHygieMatchPage() {
+  const [showOpeningIntro, setShowOpeningIntro] = useState<boolean>(true);
+  const [isHomeRevealed, setIsHomeRevealed] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<'survey' | 'riwayat'>('survey');
   const [activeZoneAccordion, setActiveZoneAccordion] = useState<number>(1);
   const [formData, setFormData] = useState<SurveyObservationInput>(PRESET_CORPORATE);
@@ -832,7 +835,25 @@ _Dianalisis menggunakan sistem rekomendasi cerdas Hycare_`;
   }, [renderedAreaGroups, selectedResultArea]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+    <>
+      {showOpeningIntro && (
+        <HyCareOpeningIntro
+          onEnterStart={() => setIsHomeRevealed(true)}
+          onComplete={() => {
+            setIsHomeRevealed(true);
+            setShowOpeningIntro(false);
+          }}
+        />
+      )}
+      <div
+        className={`min-h-screen flex flex-col bg-slate-50 text-slate-800 ${
+          showOpeningIntro
+            ? isHomeRevealed
+              ? 'opacity-100 scale-100 transition-all duration-700 ease-out'
+              : 'opacity-0 scale-[0.97] pointer-events-none select-none'
+            : ''
+        }`}
+      >
       {/* ------------------------------------------------------------- */}
       {/* HEADER UTAMA: HYCARE BRANDING                                 */}
       {/* ------------------------------------------------------------- */}
@@ -2852,5 +2873,6 @@ _Dianalisis menggunakan sistem rekomendasi cerdas Hycare_`;
         </div>
       )}
     </div>
+    </>
   );
 }
