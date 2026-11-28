@@ -1,63 +1,40 @@
-# EcoCare Smart Diagnostic
+# HyCare — Sistem Survei Gedung Berbasis Lantai (PT EcoCare Indo Pasifik Tbk)
 
-**EcoCare Super Sales App — Smart Survey Diagnostic (Stage 4: Site Survey)**  
-Aplikasi Asisten Survei Lapangan khusus 1 lini bisnis (**EcoCare Hygiene**) untuk Tim Sales PT EcoCare Indo Pasifik Tbk.
+Aplikasi asisten survei lapangan (**Survey of Premises**) berbasis **Lantai & Ruangan** untuk tim Sales EcoCare Hygiene. Menggantikan sistem Area 1–4 dengan pencatatan presisi per nomor lantai (hingga 200 lantai + lantai khusus `B3–B1`, `LG`, `GF`, `MZ`, `RF`), pemecahan sub-zona SOP toilet, tabel interaktif, grafik analitik, sinkronisasi lintas laptop via Cloud + LocalStorage, serta export **Excel (`.xlsx`)** dan **CSV (`.csv`)**.
 
-## 🎯 Fitur Utama:
-1. **Interactive 4-Zone Observation Form (Accordion / Multi-Zone)**:
-   - **Profil Umum & Zona 1 (Restroom / Toilet)**: Tipe pipa kloset/urinoir (Pipa Manual Biasa vs Pipa Tanam/Sensor/Marmer), tipe wastafel (Trafik Padat vs Green Hemat Air), kebutuhan Seat Cleaner (ESC), Sanitary Bin (ESBD), dan Hand Dryer (EHD).
-   - **Zona 2 (Pintu Masuk & Lobi Utama)**: Penanganan debu/air hujan dengan keset rental (EDM) dan varian Cold-Air Scenting lobi (Stand Alone D300 vs HVAC Central B5000).
-   - **Zona 3 (Koridor, Lift, & Ruang Rapat)**: Kipas blower wangi hening (EAF), semprotan aerosol LCD Sprayer dengan kalkulasi interval otomatis, waterbase steril medis (EWB), dan difusi hening ruang rapat VIP (A80).
-   - **Zona 4 (Pantry, Kantin, & Area Belakang)**: Aerosol anti-lalat alami (EFL) dan sabun pantry ekonomis (Fave 701W).
-2. **Hygiene Unit Matchmaking & Technical Guardrails**:
-   - Menghitung **% Kecocokan (Match Score)** setiap unit hygiene.
-   - Menyertakan **Alasan Teknis Instalasi** (termasuk peringatan kritis bagi teknisi agar tidak salah bawa barang atau mengebor marmer).
-   - Menyertakan **Nilai Bisnis Klien** untuk bahan pitching quotation.
-   - Menghitung **Kalkulasi Interval Timer LCD Sprayer** otomatis:  
-     $$\text{Interval (menit)} = \frac{\text{Jam Operasional} \times 60 \times \text{Hari Kerja/Minggu} \times 8 \text{ minggu}}{6.000 \text{ spray}}$$
-3. **Preset Skenario Cepat**:
-   - Gedung Kantor (Pipa Tanam & Green Concept)
-   - Mall Besar (Trafik Padat & Lobi HVAC)
-   - RS / Klinik (Sensitif Alergi & Higienitas Medis)
-4. **Handover & Riwayat**:
-   - Tombol **Kirim Draft ke Quotation (Stage 5 - pricing.ecocare.id)** dengan modal payload JSON terstruktur.
-   - Tombol **Simpan Lampiran Teknis untuk Teknisi & Admin** ke LocalStorage.
+---
 
-## 🚀 Cara Menjalankan
+## Fitur Utama
 
-### 1. Web Version (Development)
+1. **Pendataan Berbasis Lantai (Floor-Based Survey)**:
+   - Input **Nama Gedung** & **Jumlah Lantai** (`1–200`), lalu otomatis muncul dropdown lantai `1..N` beserta status keterisian tiap lantai.
+   - Mendukung survei parsial gedung tinggi (misal hanya mengisi `Lantai 1`, `Lantai 24`, dan `Lantai 26`) serta fitur **Salin dari Lantai Lain**.
+2. **Detail Ruangan & Pemecahan SOP Toilet**:
+   - Ruangan dapat dinamai hingga detail spesifik (misal `RUANG MEETING - RUANG MAWAR`, `RUANG KONSULTASI - I`).
+   - Toilet mendukung pemecahan zona SOP: **Men Room**, **Women Room**, **Toilet Disabilitas**, **Toilet Unisex**, **Toilet VIP**, dan **Area Wastafel** (termasuk tombol **Pecah Zona**).
+   - Dilengkapi **23 Katalog Unit EcoCare** (`SCENT AIR D300`, `LCD`, `ESD`, `ETD`, `EMD`, `EST`, `EDST`, `ESBD`, `ESB`, `ESC`, `EFS`, `AUTO SOAP`, `EHD`, `EAF`, `EWB`, `EMB`, `EHS`, `EDM`, `EFL`, `SCENT A80`, `SCENT S3000`, `SCENT B5000`, `URINAL SCREEN`) + tombol **Isi Saran SOP**.
+3. **Tabel Interaktif, Insight Unit & Grafik Analitik**:
+   - Tabel web interaktif bergaya **SURVEY OF PREMISES** dengan edit angka langsung di sel, filter lantai, pencarian lokasi, dan kolom `KET`.
+   - Kartu **Penjelasan & Insight Unit** + **Kamus Lengkap 23 Unit EcoCare** di bawah tabel.
+   - **4 KPI Cards & 3 Grafik (Recharts)**: Distribusi Unit per Lantai (Stacked Bar), Peringkat Kebutuhan per Jenis Unit, dan Donut Komposisi (Kategori Produk / Tipe Ruangan).
+4. **Export Excel (`.xlsx`) & CSV (`.csv`) Siap Pakai**:
+   - **Sheet 1 (`SURVEY OF PREMISES`)**: Format tabel hijau EcoCare lengkap dengan formula `=SUM(...)`, baris buffer edit manual, baris `TOTAL`, dan blok ringkasan bawah (`=+D...`) beserta penjelasan tiap unit.
+   - **Sheet 2 (`REKAP PER LANTAI`)** & **Sheet 3 (`PENJELASAN & SOP UNIT`)**.
+5. **Tahan Refresh (LocalStorage Auto-Save) & Sinkron Lintas Laptop (Supabase Realtime)**:
+   - Draft aktif tersimpan otomatis di `localStorage` sehingga tidak hilang saat browser di-refresh.
+   - Data tersimpan otomatis tersinkron ke **Supabase Cloud** secara real-time antar laptop (Laptop 1 & Laptop 2), dilengkapi mode offline + Backup/Import JSON.
+
+---
+
+## Cara Menjalankan
+
 ```bash
 npm install
+npm test
 npm run dev
 ```
-Buka `http://localhost:3000` di browser.
 
-### 2. Mobile App Version (Android & iOS — Capacitor)
-Aplikasi Hycare menggunakan arsitektur **Unified Cross-Platform Capacitor** (1 Codebase untuk Web, Android, dan iOS):
-- **100% Offline-Ready**: Model ML (Random Forest) dan rule-based scoring dieksekusi langsung di perangkat client tanpa butuh server/koneksi internet.
-- **Native Hardware Access**: Mendukung auto-deteksi GPS lokasi gedung survei, haptic tactile feedback, kamera bukti survei, dan native system share sheet (WhatsApp/Email).
-- **Branded Splash & App Icons**: Terpasang otomatis untuk semua density Android (Adaptive icon mipmap) dan iOS (Assets.xcassets).
+Buka `http://localhost:3000`.
 
-#### Build Langsung File Installer APK (Android):
-Anda bisa langsung menghasilkan file installer `.apk` tanpa perlu membuka Android Studio:
-```bash
-# Otomatis compile Next.js statis, sync aset, dan build file APK
-npm run build:apk
-
-# Buka folder tempat file APK berada di Windows Explorer
-npm run open:apk
-```
-File APK siap instal berada di:
-`android/app/build/outputs/apk/debug/app-debug.apk` (dapat langsung dikirim ke HP Android via WhatsApp, Google Drive, atau kabel USB).
-
-#### Buka di Android Studio:
-```bash
-npm run cap:android
-```
-
-
-#### Shortcut Command:
-- `npm run cap:sync`: Memperbarui file web statis dan plugin ke folder `android/` dan `ios/`.
-- `npm run cap:run:android`: Menjalankan langsung ke perangkat Android / Emulator yang terhubung via ADB.
-- `npm run cap:run:ios`: Menjalankan langsung ke iPhone / iOS Simulator (memerlukan macOS).
-
+### Konfigurasi Cloud Sync Lintas Laptop
+Salin `.env.example` menjadi `.env.local` dan isi kredensial Supabase Anda (`NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Untuk deployment produksi (misal Vercel), tambahkan kedua variabel tersebut di **Environment Variables** proyek Vercel Anda agar Laptop 1 dan Laptop 2 selalu tersinkron.
