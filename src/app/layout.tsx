@@ -15,9 +15,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'Hycare — Solusi Kebersihan Gedung Pintar',
+  title: 'Hycare — Sistem Survei Gedung Berbasis Lantai',
   description:
-    'Hycare: Sistem Rekomendasi Solusi Kebersihan & Sanitasi Gedung oleh PT EcoCare Indo Pasifik Tbk.',
+    'Hycare: Aplikasi Survey of Premises berbasis lantai, tabel interaktif, grafik analitik, dan export Excel/CSV oleh PT EcoCare Indo Pasifik Tbk.',
   other: {
     google: 'notranslate',
   },
