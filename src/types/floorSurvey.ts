@@ -194,7 +194,6 @@ export interface EcoCareUnitSpec {
   summaryInsight: string;
   sopPlacement: string;
   powerOrRefillSpec: string;
-  defaultCoreColumn?: boolean;
   recommendedRooms: RoomCategory[];
 }
 

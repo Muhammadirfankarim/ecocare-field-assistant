@@ -821,7 +821,7 @@ export default function FloorSurveyBuilder({
             const relevantSpecs = ECOCARE_UNIT_CATALOG.filter(
               (u) =>
                 u.recommendedRooms.includes(loc.roomCategory) ||
-                u.defaultCoreColumn
+                (loc.units[u.id] || 0) > 0
             );
             const searchFilter = (unitPickerFilter[loc.id] || '').trim().toLowerCase();
             const filteredCatalog = searchFilter
@@ -1150,7 +1150,7 @@ export default function FloorSurveyBuilder({
                     </div>
                   )}
 
-                  {/* Quick-Add Unit Chips (Relevan + Core Prossi Clinic) */}
+                  {/* Quick-Add Unit Chips */}
                   <div className="pt-2 border-t border-slate-100 space-y-2">
                     <span className="text-[11px] font-bold text-slate-600 block">
                       Tambah Cepat Unit EcoCare:

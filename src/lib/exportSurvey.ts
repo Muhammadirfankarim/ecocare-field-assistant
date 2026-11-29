@@ -1,10 +1,7 @@
 // src/lib/exportSurvey.ts
 import type { Workbook, Worksheet, Border, Fill, Font } from 'exceljs';
 import { BuildingFloorSurvey, EcoCareUnitSpec } from '@/types/floorSurvey';
-import {
-  CORE_DEFAULT_COLUMN_IDS,
-  UNIT_SPEC_BY_ID,
-} from './ecocareCatalog';
+import { UNIT_SPEC_BY_ID } from './ecocareCatalog';
 import {
   computeSurveyAnalytics,
   getRowTotalUnits,
@@ -81,13 +78,7 @@ function formatDateTag(): string {
 }
 
 function resolveExportColumns(survey: BuildingFloorSurvey): EcoCareUnitSpec[] {
-  const analytics = computeSurveyAnalytics(survey);
-  if (analytics.activeUnits.length > 0) {
-    return analytics.activeUnits;
-  }
-  return CORE_DEFAULT_COLUMN_IDS.map((id) => UNIT_SPEC_BY_ID[id]).filter(
-    Boolean
-  );
+  return computeSurveyAnalytics(survey).activeUnits;
 }
 
 /**
@@ -129,9 +120,10 @@ export async function buildSurveyExcelWorkbook(
   });
 
   // Kolom: NO (1), LANTAI (2), LOCATION (3), ...units (4..3+N), TOTAL (4+N), KET (5+N)
+  const hasUnitCols = columns.length > 0;
   const unitStartCol = 4;
-  const unitEndCol = unitStartCol + columns.length - 1;
-  const totalColIdx = unitEndCol + 1;
+  const unitEndCol = hasUnitCols ? unitStartCol + columns.length - 1 : 3;
+  const totalColIdx = hasUnitCols ? unitEndCol + 1 : 4;
   const ketColIdx = totalColIdx + 1;
   const lastColIdx = ketColIdx;
   const lastColLetter = toExcelColLetter(lastColIdx);
@@ -239,10 +231,12 @@ export async function buildSurveyExcelWorkbook(
     });
 
     const totalCell = row.getCell(totalColIdx);
-    totalCell.value = {
-      formula: `SUM(${unitStartLetter}${excelRowIdx}:${unitEndLetter}${excelRowIdx})`,
-      result: rowTotal,
-    };
+    totalCell.value = hasUnitCols
+      ? {
+          formula: `SUM(${unitStartLetter}${excelRowIdx}:${unitEndLetter}${excelRowIdx})`,
+          result: rowTotal,
+        }
+      : 0;
     totalCell.font = { name: 'Calibri', size: 10, bold: true };
     totalCell.alignment = { vertical: 'middle', horizontal: 'center' };
     totalCell.numFmt = '#,##0';
@@ -271,10 +265,12 @@ export async function buildSurveyExcelWorkbook(
     const cell = bufferRow.getCell(c);
     cell.border = CELL_BORDER;
     if (c === totalColIdx) {
-      cell.value = {
-        formula: `SUM(${unitStartLetter}${bufferRowIdx}:${unitEndLetter}${bufferRowIdx})`,
-        result: 0,
-      };
+      cell.value = hasUnitCols
+        ? {
+            formula: `SUM(${unitStartLetter}${bufferRowIdx}:${unitEndLetter}${bufferRowIdx})`,
+            result: 0,
+          }
+        : 0;
       cell.alignment = { vertical: 'middle', horizontal: 'center' };
       cell.numFmt = '#,##0';
     }
@@ -348,59 +344,78 @@ export async function buildSurveyExcelWorkbook(
   }
 
   const legendStartRow = legendHeaderRowIdx + 1;
-  columns.forEach((spec, idx) => {
-    const rIdx = legendStartRow + idx;
-    const row = ws1.getRow(rIdx);
-    row.height = 28;
-    const unitColLetter = toExcelColLetter(unitStartCol + idx);
-    const unitQty = analytics.unitTotals[spec.id] || 0;
+  if (hasUnitCols) {
+    columns.forEach((spec, idx) => {
+      const rIdx = legendStartRow + idx;
+      const row = ws1.getRow(rIdx);
+      row.height = 28;
+      const unitColLetter = toExcelColLetter(unitStartCol + idx);
+      const unitQty = analytics.unitTotals[spec.id] || 0;
 
-    ws1.mergeCells(`A${rIdx}:C${rIdx}`);
-    row.getCell(1).value = spec.officialName;
-    row.getCell(1).alignment = { vertical: 'middle', horizontal: 'left' };
+      ws1.mergeCells(`A${rIdx}:C${rIdx}`);
+      row.getCell(1).value = spec.officialName;
+      row.getCell(1).alignment = { vertical: 'middle', horizontal: 'left' };
 
-    row.getCell(4).value = spec.shortCodeParen;
-    row.getCell(4).alignment = { vertical: 'middle', horizontal: 'center' };
+      row.getCell(4).value = spec.shortCodeParen;
+      row.getCell(4).alignment = { vertical: 'middle', horizontal: 'center' };
 
-    row.getCell(5).value = {
-      formula: `${unitColLetter}${totalRowIdx}`,
-      result: unitQty,
-    };
-    row.getCell(5).alignment = { vertical: 'middle', horizontal: 'center' };
-    row.getCell(5).numFmt = '#,##0';
+      row.getCell(5).value = {
+        formula: `${unitColLetter}${totalRowIdx}`,
+        result: unitQty,
+      };
+      row.getCell(5).alignment = { vertical: 'middle', horizontal: 'center' };
+      row.getCell(5).numFmt = '#,##0';
 
-    if (explainStartCol < lastColIdx) {
-      ws1.mergeCells(
-        `${toExcelColLetter(explainStartCol)}${rIdx}:${lastColLetter}${rIdx}`
-      );
-    }
-    row.getCell(explainStartCol).value = `${spec.summaryInsight} (${spec.powerOrRefillSpec})`;
-    row.getCell(explainStartCol).alignment = {
-      vertical: 'middle',
-      horizontal: 'left',
-      wrapText: true,
-    };
-
-    for (let c = 1; c <= lastColIdx; c += 1) {
-      const cell = row.getCell(c);
-      cell.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF1E293B' } };
-      cell.border = CELL_BORDER;
-      if (idx % 2 === 1) {
-        cell.fill = ZEBRA_FILL;
+      if (explainStartCol < lastColIdx) {
+        ws1.mergeCells(
+          `${toExcelColLetter(explainStartCol)}${rIdx}:${lastColLetter}${rIdx}`
+        );
       }
-    }
-  });
+      row.getCell(explainStartCol).value = `${spec.summaryInsight} (${spec.powerOrRefillSpec})`;
+      row.getCell(explainStartCol).alignment = {
+        vertical: 'middle',
+        horizontal: 'left',
+        wrapText: true,
+      };
 
-  const legendTotalRowIdx = legendStartRow + columns.length;
+      for (let c = 1; c <= lastColIdx; c += 1) {
+        const cell = row.getCell(c);
+        cell.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF1E293B' } };
+        cell.border = CELL_BORDER;
+        if (idx % 2 === 1) {
+          cell.fill = ZEBRA_FILL;
+        }
+      }
+    });
+  } else {
+    const emptyLegendRow = ws1.getRow(legendStartRow);
+    emptyLegendRow.height = 24;
+    ws1.mergeCells(`A${legendStartRow}:${lastColLetter}${legendStartRow}`);
+    emptyLegendRow.getCell(1).value =
+      'Belum ada unit EcoCare terdata — kolom unit akan muncul otomatis sesuai unit yang Anda isi.';
+    emptyLegendRow.getCell(1).alignment = {
+      vertical: 'middle',
+      horizontal: 'center',
+    };
+    for (let c = 1; c <= lastColIdx; c += 1) {
+      const cell = emptyLegendRow.getCell(c);
+      cell.font = { name: 'Calibri', size: 9.5, italic: true, color: { argb: 'FF475569' } };
+      cell.border = CELL_BORDER;
+    }
+  }
+
+  const legendTotalRowIdx = legendStartRow + (hasUnitCols ? columns.length : 1);
   const legendTotalRow = ws1.getRow(legendTotalRowIdx);
   legendTotalRow.height = 22;
   ws1.mergeCells(`A${legendTotalRowIdx}:D${legendTotalRowIdx}`);
   legendTotalRow.getCell(1).value = 'TOTAL KESELURUHAN UNIT';
   legendTotalRow.getCell(1).alignment = { vertical: 'middle', horizontal: 'center' };
-  legendTotalRow.getCell(5).value = {
-    formula: `SUM(E${legendStartRow}:E${legendTotalRowIdx - 1})`,
-    result: analytics.grandTotalUnits,
-  };
+  legendTotalRow.getCell(5).value = hasUnitCols
+    ? {
+        formula: `SUM(E${legendStartRow}:E${legendTotalRowIdx - 1})`,
+        result: analytics.grandTotalUnits,
+      }
+    : 0;
   legendTotalRow.getCell(5).alignment = { vertical: 'middle', horizontal: 'center' };
   legendTotalRow.getCell(5).numFmt = '#,##0';
   if (explainStartCol < lastColIdx) {
@@ -492,10 +507,12 @@ export async function buildSurveyExcelWorkbook(
     const firstUnitLtr = toExcelColLetter(3);
     const lastUnitLtr = toExcelColLetter(2 + columns.length);
     const totCell = row.getCell(ws2LastColIdx);
-    totCell.value = {
-      formula: `SUM(${firstUnitLtr}${rIdx}:${lastUnitLtr}${rIdx})`,
-      result: fl.totalUnits,
-    };
+    totCell.value = hasUnitCols
+      ? {
+          formula: `SUM(${firstUnitLtr}${rIdx}:${lastUnitLtr}${rIdx})`,
+          result: fl.totalUnits,
+        }
+      : 0;
     totCell.font = { name: 'Calibri', size: 10, bold: true };
     totCell.alignment = { vertical: 'middle', horizontal: 'center' };
     totCell.numFmt = '#,##0';
@@ -581,37 +598,48 @@ export async function buildSurveyExcelWorkbook(
     c.border = CELL_BORDER;
   });
 
-  columns.forEach((spec, idx) => {
-    const r = ws3.getRow(4 + idx);
-    r.height = 38;
-    const qty = analytics.unitTotals[spec.id] || 0;
-    const extraLcd =
-      spec.id === 'LCD' && analytics.lcdIntervalMinutes
-        ? ` | Setting timer: tiap ${analytics.lcdIntervalMinutes} menit (${survey.hariAktif}, ${survey.jamOperasional} jam/hari)`
-        : '';
+  if (hasUnitCols) {
+    columns.forEach((spec, idx) => {
+      const r = ws3.getRow(4 + idx);
+      r.height = 38;
+      const qty = analytics.unitTotals[spec.id] || 0;
+      const extraLcd =
+        spec.id === 'LCD' && analytics.lcdIntervalMinutes
+          ? ` | Setting timer: tiap ${analytics.lcdIntervalMinutes} menit (${survey.hariAktif}, ${survey.jamOperasional} jam/hari)`
+          : '';
 
-    const vals = [
-      spec.excelHeader,
-      `${spec.officialName} ${spec.shortCodeParen}`,
-      spec.categoryLabel,
-      spec.hierarchyLabel,
-      qty,
-      spec.summaryInsight,
-      spec.sopPlacement,
-      `${spec.powerOrRefillSpec}${extraLcd}`,
-    ];
-    vals.forEach((v, cIdx) => {
-      const cell = r.getCell(cIdx + 1);
-      cell.value = v;
-      cell.font = { name: 'Calibri', size: 9.5 } as Partial<Font>;
-      cell.alignment = {
-        vertical: 'middle',
-        horizontal: cIdx === 0 || cIdx === 4 ? 'center' : 'left',
-        wrapText: true,
-      };
-      cell.border = CELL_BORDER;
+      const vals = [
+        spec.excelHeader,
+        `${spec.officialName} ${spec.shortCodeParen}`,
+        spec.categoryLabel,
+        spec.hierarchyLabel,
+        qty,
+        spec.summaryInsight,
+        spec.sopPlacement,
+        `${spec.powerOrRefillSpec}${extraLcd}`,
+      ];
+      vals.forEach((v, cIdx) => {
+        const cell = r.getCell(cIdx + 1);
+        cell.value = v;
+        cell.font = { name: 'Calibri', size: 9.5 } as Partial<Font>;
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: cIdx === 0 || cIdx === 4 ? 'center' : 'left',
+          wrapText: true,
+        };
+        cell.border = CELL_BORDER;
+      });
     });
-  });
+  } else {
+    const emptyWs3 = ws3.getRow(4);
+    emptyWs3.height = 24;
+    ws3.mergeCells('A4:H4');
+    emptyWs3.getCell(1).value = 'Belum ada unit EcoCare terdata pada survei ini.';
+    emptyWs3.getCell(1).alignment = { vertical: 'middle', horizontal: 'center' };
+    for (let c = 1; c <= 8; c += 1) {
+      emptyWs3.getCell(c).border = CELL_BORDER;
+    }
+  }
 
   ws3.getColumn(1).width = 16;
   ws3.getColumn(2).width = 30;
@@ -718,18 +746,22 @@ export function buildSurveyCsvContent(survey: BuildingFloorSurvey): string {
 
   lines.push('');
   lines.push(['RINGKASAN UNIT ECOCARE', 'KODE', 'JUMLAH', 'PENJELASAN & SOP'].map(escapeCsvCell).join(','));
-  columns.forEach((spec) => {
-    lines.push(
-      [
-        spec.officialName,
-        spec.shortCodeParen,
-        analytics.unitTotals[spec.id] || 0,
-        `${spec.summaryInsight} (${spec.powerOrRefillSpec})`,
-      ]
-        .map(escapeCsvCell)
-        .join(',')
-    );
-  });
+  if (columns.length === 0) {
+    lines.push(escapeCsvCell('Belum ada unit EcoCare terdata.'));
+  } else {
+    columns.forEach((spec) => {
+      lines.push(
+        [
+          spec.officialName,
+          spec.shortCodeParen,
+          analytics.unitTotals[spec.id] || 0,
+          `${spec.summaryInsight} (${spec.powerOrRefillSpec})`,
+        ]
+          .map(escapeCsvCell)
+          .join(',')
+      );
+    });
+  }
 
   return `\uFEFF${lines.join('\r\n')}`;
 }

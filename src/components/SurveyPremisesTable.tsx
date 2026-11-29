@@ -18,10 +18,6 @@ import {
   SurveyAnalyticsSummary,
 } from '@/types/floorSurvey';
 import {
-  CORE_DEFAULT_COLUMN_IDS,
-  UNIT_SPEC_BY_ID,
-} from '@/lib/ecocareCatalog';
-import {
   getRowTotalUnits,
   sortSurveyLocations,
 } from '@/lib/floorSurveySchema';
@@ -55,29 +51,6 @@ export default function SurveyPremisesTable({
 }: SurveyPremisesTableProps) {
   const [floorFilter, setFloorFilter] = useState<string>('ALL');
   const [searchText, setSearchText] = useState<string>('');
-  const [showCoreColumnsAlways, setShowCoreColumnsAlways] =
-    useState<boolean>(true);
-
-  const displayColumns: EcoCareUnitSpec[] = useMemo(() => {
-    if (!showCoreColumnsAlways && analytics.activeUnits.length > 0) {
-      return analytics.activeUnits;
-    }
-    const coreSpecs = CORE_DEFAULT_COLUMN_IDS.map(
-      (id) => UNIT_SPEC_BY_ID[id]
-    ).filter(Boolean);
-    const activeIds = new Set(analytics.activeUnits.map((u) => u.id));
-    const coreIds = new Set(coreSpecs.map((u) => u.id));
-
-    // Gabungkan 5 kolom inti (SCENT AIR D300, LCD, ESD, ETD, EMD) + unit aktif tambahan lainnya
-    const extraActive = analytics.activeUnits.filter((u) => !coreIds.has(u.id));
-    if (analytics.activeUnits.length === 0) {
-      return coreSpecs;
-    }
-    return [
-      ...coreSpecs.filter((c) => activeIds.has(c.id) || showCoreColumnsAlways),
-      ...extraActive,
-    ];
-  }, [analytics.activeUnits, showCoreColumnsAlways]);
 
   const sortedLocations = useMemo(
     () => sortSurveyLocations(survey.locations),
@@ -97,6 +70,16 @@ export default function SurveyPremisesTable({
       return matchFloor && matchSearch;
     });
   }, [sortedLocations, floorFilter, searchText]);
+
+  const displayColumns: EcoCareUnitSpec[] = useMemo(() => {
+    if (floorFilter === 'ALL') {
+      return analytics.activeUnits;
+    }
+    const floorUnits = analytics.activeUnits.filter((unit) =>
+      filteredRows.some((loc) => (loc.units[unit.id] || 0) > 0)
+    );
+    return floorUnits.length > 0 ? floorUnits : analytics.activeUnits;
+  }, [analytics.activeUnits, floorFilter, filteredRows]);
 
   const filteredColumnTotals = useMemo(() => {
     const totals: Record<string, number> = {};
@@ -213,16 +196,8 @@ export default function SurveyPremisesTable({
           </div>
         </div>
 
-        <div className="flex items-center gap-3 flex-wrap">
-          <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold text-emerald-950">
-            <input
-              type="checkbox"
-              checked={showCoreColumnsAlways}
-              onChange={(e) => setShowCoreColumnsAlways(e.target.checked)}
-              className="rounded border-emerald-400 text-emerald-700 focus:ring-emerald-600"
-            />
-            <span>Tampilkan 5 Kolom Standar (D300, LCD, ESD, ETD, EMD)</span>
-          </label>
+        <div className="text-[11px] font-semibold text-emerald-950">
+          Kolom unit otomatis mengikuti data yang diisi per lantai ({displayColumns.length} jenis unit)
         </div>
       </div>
 

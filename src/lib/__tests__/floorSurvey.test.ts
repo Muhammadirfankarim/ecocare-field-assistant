@@ -281,6 +281,69 @@ describe('Excel & CSV Export Contracts', () => {
     expect(csv).toContain("'+1+1");
     expect(csv).toContain('TOTAL');
   });
+
+  it('exports ONLY entered unit columns (no fallback 5 standard columns) in both Excel and CSV', async () => {
+    const survey: BuildingFloorSurvey = {
+      ...createEmptyBuildingSurvey(),
+      namaGedung: 'Gedung Custom Unit',
+      locations: [
+        makeLocation({
+          id: 'D1',
+          floorNumber: 1,
+          roomCategory: 'TOILET',
+          roomName: 'TOILET',
+          subZone: 'WOMEN_ROOM',
+          units: { EST: 2, ESBD: 3 },
+        }),
+      ],
+    };
+
+    const buffer = await buildSurveyExcelBuffer(survey);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buffer);
+    const ws1 = wb.getWorksheet('SURVEY OF PREMISES')!;
+
+    const headerRow = ws1.getRow(5);
+    const headers: string[] = [];
+    headerRow.eachCell((cell) => headers.push(String(cell.value)));
+    expect(headers).toEqual(['NO', 'LANTAI', 'LOCATION', 'EST', 'ESBD', 'TOTAL', 'KET']);
+    expect(headers).not.toContain('SCENT AIR D300');
+    expect(headers).not.toContain('LCD');
+
+    const csv = buildSurveyCsvContent(survey);
+    expect(csv).toContain('NO,LANTAI,LOCATION,EST,ESBD,TOTAL,KET');
+    expect(csv).not.toContain('SCENT AIR D300');
+  });
+
+  it('handles 0-unit locations cleanly in Excel and CSV exports without phantom columns', async () => {
+    const survey: BuildingFloorSurvey = {
+      ...createEmptyBuildingSurvey(),
+      namaGedung: 'Gedung Tanpa Unit',
+      locations: [
+        makeLocation({
+          id: 'Z1',
+          floorNumber: 2,
+          roomCategory: 'LOBBY',
+          roomName: 'LOBBY',
+          units: {},
+        }),
+      ],
+    };
+
+    const buffer = await buildSurveyExcelBuffer(survey);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buffer);
+    const ws1 = wb.getWorksheet('SURVEY OF PREMISES')!;
+
+    const headers: string[] = [];
+    ws1.getRow(5).eachCell((cell) => headers.push(String(cell.value)));
+    expect(headers).toEqual(['NO', 'LANTAI', 'LOCATION', 'TOTAL', 'KET']);
+    expect(ws1.getRow(6).getCell(4).value).toBe(0);
+
+    const csv = buildSurveyCsvContent(survey);
+    expect(csv).toContain('NO,LANTAI,LOCATION,TOTAL,KET');
+    expect(csv).toContain('Belum ada unit EcoCare terdata.');
+  });
 });
 
 describe('Hybrid Sync & JSON Quarantine Contracts', () => {

@@ -39,7 +39,6 @@ import {
   SurveyType,
 } from '@/types/floorSurvey';
 import {
-  buildProssiClinicSampleSurvey,
   createEmptyBuildingSurvey,
   getPICSuggestion,
   UNIT_SPEC_BY_ID,
@@ -400,18 +399,6 @@ export default function HyCareFloorSurveyPage() {
     setValidationErrors([]);
     setDetectedGpsData(null);
     showToastMessage('Form survei baru siap diisi.', 'info');
-  };
-
-  const handleLoadSampleProssi = () => {
-    const sample = buildProssiClinicSampleSurvey();
-    setSurvey(sample);
-    setSelectedFloorKey('F1');
-    setSelectedUnitId(null);
-    setValidationErrors([]);
-    showToastMessage(
-      'Contoh referensi "PROSSI CLINIC KELAPA GADING" berhasil dimuat.',
-      'info'
-    );
   };
 
   const handleLoadSavedSurvey = (record: BuildingFloorSurvey) => {
@@ -794,13 +781,6 @@ export default function HyCareFloorSurveyPage() {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={handleLoadSampleProssi}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold transition"
-                    >
-                      Muat Contoh Prossi Clinic
-                    </button>
-                    <button
-                      type="button"
                       onClick={handleNewBlankSurvey}
                       className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition inline-flex items-center gap-1"
                     >
@@ -883,7 +863,7 @@ export default function HyCareFloorSurveyPage() {
                         onChange={(e) =>
                           handleFieldChange('namaGedung', e.target.value)
                         }
-                        placeholder="Contoh: Menara Mandiri Sudirman / Prossi Clinic Kelapa Gading"
+                        placeholder="Contoh: Menara Mandiri Sudirman / Gedung Perkantoran"
                         className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none"
                       />
                     </div>

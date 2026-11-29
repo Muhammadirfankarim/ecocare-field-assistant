@@ -29,7 +29,6 @@ export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
     sopPlacement:
       'Letakkan di meja resepsionis, konsol lobi, atau pasang di dinding dekat sirkulasi udara masuk.',
     powerOrRefillSpec: 'Daya hemat 0,0060 kWh (~Rp3.096/bln) • Kapasitas oil 200 ml',
-    defaultCoreColumn: true,
     recommendedRooms: ['LOBBY', 'WAITING_ROOM', 'CORRIDOR_LIFT', 'OFFICE_WORKSPACE'],
   },
   {
@@ -47,7 +46,6 @@ export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
     sopPlacement:
       'Pasang di dinding ketinggian 2–2,5 m; jauhkan min. 1,5 m dari exhaust fan/AC. Di toilet besar pisahkan unit untuk Men Room & Women Room.',
     powerOrRefillSpec: '2x baterai D (LCD Standar) / AA (Slim) • Siklus 6.000 spray / 2 bulan',
-    defaultCoreColumn: true,
     recommendedRooms: [
       'TOILET',
       'MEETING_ROOM',
@@ -72,7 +70,6 @@ export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
     sopPlacement:
       'Pasang di dinding tepat di atas meja/bak wastafel (ketinggian nyaman dijangkau semua pengguna).',
     powerOrRefillSpec: 'Kapasitas 1.000 ml (MS1000 / SP829) atau 500 ml (Fave 701W) • Sistem pompa manual',
-    defaultCoreColumn: true,
     recommendedRooms: ['TOILET', 'WASHBASIN_WASTAFEL', 'PANTRY_KITCHEN', 'CONSULTATION_CLINIC'],
   },
   {
@@ -90,7 +87,6 @@ export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
     sopPlacement:
       'Pasang di dinding dalam setiap bilik kloset (sisi berlawanan dari Sanitary Bin pada bilik wanita).',
     powerOrRefillSpec: 'Bodi ABS tahan benturan + kunci pengaman • Roll / Jumbo Roll Tissue',
-    defaultCoreColumn: true,
     recommendedRooms: ['TOILET'],
   },
   {
@@ -108,7 +104,6 @@ export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
     sopPlacement:
       'Pasang di dinding samping atau di atas meja wastafel yang mudah dijangkau setelah cuci tangan.',
     powerOrRefillSpec: 'Tisu lipat multifold higienis • Pengambilan per lembar mencegah pemborosan',
-    defaultCoreColumn: true,
     recommendedRooms: ['TOILET', 'WASHBASIN_WASTAFEL', 'PANTRY_KITCHEN', 'CONSULTATION_CLINIC'],
   },
   {
@@ -447,10 +442,6 @@ export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
 export const UNIT_SPEC_BY_ID: Record<string, EcoCareUnitSpec> = Object.fromEntries(
   ECOCARE_UNIT_CATALOG.map((u) => [u.id, u])
 );
-
-export const CORE_DEFAULT_COLUMN_IDS = ECOCARE_UNIT_CATALOG.filter(
-  (u) => u.defaultCoreColumn
-).map((u) => u.id);
 
 export const UNIT_CATEGORY_META: Record<
   UnitCategory,
@@ -915,80 +906,6 @@ export function createEmptyBuildingSurvey(): BuildingFloorSurvey {
     includeSpecialFloors: [],
     locations: [],
     catatanUmum: '',
-    createdAtUtc: now,
-    updatedAtUtc: now,
-    syncStatus: 'LOCAL_ONLY',
-    lastSyncedAtUtc: null,
-    schemaVersion: 2,
-  };
-}
-
-/**
- * Contoh survei referensi sesuai foto "SURVEY OF PREMISES - PROSSI CLINIC KELAPA GADING"
- * (hanya dimuat jika pengguna mengklik tombol "Muat Contoh Prossi Clinic").
- */
-export function buildProssiClinicSampleSurvey(): BuildingFloorSurvey {
-  const now = new Date().toISOString();
-  const sampleRows: Array<{
-    floorNumber: number;
-    roomCategory: RoomCategory;
-    roomName: string;
-    customDetailName: string;
-    subZone: ToiletSubZone;
-    units: Record<string, number>;
-  }> = [
-    { floorNumber: 1, roomCategory: 'LOBBY', roomName: 'LOBBY', customDetailName: '', subZone: 'GENERAL', units: { SCENT_D300: 1 } },
-    { floorNumber: 1, roomCategory: 'WAITING_ROOM', roomName: 'RUANG TUNGGU', customDetailName: '', subZone: 'GENERAL', units: { SCENT_D300: 1 } },
-    { floorNumber: 1, roomCategory: 'CONSULTATION_CLINIC', roomName: 'RUANG TIMBANG UKUR', customDetailName: 'I', subZone: 'GENERAL', units: { LCD: 1 } },
-    { floorNumber: 1, roomCategory: 'CONSULTATION_CLINIC', roomName: 'RUANG TIMBANG UKUR', customDetailName: 'II', subZone: 'GENERAL', units: { LCD: 1 } },
-    { floorNumber: 2, roomCategory: 'CONSULTATION_CLINIC', roomName: 'RUANG KONSULTASI', customDetailName: 'I', subZone: 'GENERAL', units: { LCD: 1 } },
-    { floorNumber: 2, roomCategory: 'CONSULTATION_CLINIC', roomName: 'RUANG KONSULTASI', customDetailName: 'II', subZone: 'GENERAL', units: { LCD: 1 } },
-    { floorNumber: 2, roomCategory: 'CONSULTATION_CLINIC', roomName: 'RUANG KONSULTASI', customDetailName: 'III', subZone: 'GENERAL', units: { LCD: 1 } },
-    { floorNumber: 2, roomCategory: 'LACTATION_NURSING', roomName: 'RUANG LAKTASI', customDetailName: '', subZone: 'GENERAL', units: {} },
-    { floorNumber: 2, roomCategory: 'CONSULTATION_CLINIC', roomName: 'RUANG TINDAKAN', customDetailName: '', subZone: 'GENERAL', units: { LCD: 1 } },
-    { floorNumber: 1, roomCategory: 'WASHBASIN_WASTAFEL', roomName: 'WASTAFEL', customDetailName: '', subZone: 'GENERAL', units: { ESD: 1, EMD: 1 } },
-    { floorNumber: 1, roomCategory: 'TOILET', roomName: 'TOILET', customDetailName: '', subZone: 'UNISEX_ROOM', units: { LCD: 1, ESD: 1, ETD: 1 } },
-  ];
-
-  return {
-    id: `SURVEY-PROSSI-SAMPLE`,
-    runId: `HYCARE-SAMPLE-${Date.now().toString(36).toUpperCase()}`,
-    namaGedung: 'PROSSI CLINIC KELAPA GADING',
-    alamatLokasi: 'Kelapa Gading, Jakarta Utara',
-    picNama: 'Kepala Klinik / Bagian Umum',
-    salesName: '',
-    surveyType: 'NEW_CUSTOMER',
-    segmen: 'Hospital & Clinic (HOC)',
-    hariAktif: '7 Hari Kerja',
-    jamOperasional: 12,
-    totalFloors: 3,
-    includeSpecialFloors: [],
-    locations: sampleRows.map((row, idx) => {
-      const subZoneLabel =
-        row.subZone !== 'GENERAL' ? TOILET_SUBZONE_LABEL_MAP[row.subZone] : '';
-      return {
-        id: `LOC-SAMPLE-${idx + 1}`,
-        floorKey: `F${row.floorNumber}`,
-        floorNumber: row.floorNumber,
-        floorLabel: `Lantai ${row.floorNumber}`,
-        roomCategory: row.roomCategory,
-        roomName: row.roomName,
-        customDetailName: row.customDetailName,
-        subZone: row.subZone,
-        subZoneLabel,
-        displayLocation: formatDisplayLocation(
-          row.roomName,
-          row.customDetailName,
-          row.subZone,
-          subZoneLabel
-        ),
-        units: { ...row.units },
-        notes: '',
-        sortOrder: idx + 1,
-        updatedAtUtc: now,
-      };
-    }),
-    catatanUmum: 'Contoh referensi berdasarkan tabel Survey of Premises Prossi Clinic Kelapa Gading.',
     createdAtUtc: now,
     updatedAtUtc: now,
     syncStatus: 'LOCAL_ONLY',
