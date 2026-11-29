@@ -11,7 +11,7 @@ import {
 } from '@/types/floorSurvey';
 
 /**
- * Katalog Resmi 23 Unit EcoCare Hygiene (berdasarkan Modul Pelatihan EcoCare & form Survey of Premises).
+ * Katalog Resmi 24 Unit EcoCare Hygiene (berdasarkan Modul Pelatihan EcoCare & form Survey of Premises).
  */
 export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
   {

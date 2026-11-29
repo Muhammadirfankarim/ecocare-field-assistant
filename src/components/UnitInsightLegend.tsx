@@ -177,7 +177,7 @@ export default function UnitInsightLegend({
       </div>
 
       {/* =================================================================== */}
-      {/* KAMUS REFERENSI LENGKAP 23 UNIT ECOCARE                             */}
+      {/* KAMUS REFERENSI LENGKAP 24 UNIT ECOCARE                             */}
       {/* =================================================================== */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <button
@@ -189,7 +189,7 @@ export default function UnitInsightLegend({
             <BookOpen className="h-4 w-4 text-emerald-700" />
             <div>
               <span className="text-xs sm:text-sm font-bold text-slate-900 block">
-                Kamus Lengkap 23 Unit EcoCare Hygiene (Referensi Sales Lapangan)
+                Kamus Lengkap 24 Unit EcoCare Hygiene (Referensi Sales Lapangan)
               </span>
               <span className="text-[11px] text-slate-500">
                 Buka untuk melihat arti kode seperti ETD, EMD, EST, EDST, ESBD, EAF, EWB, SCENT D300/A80/S3000/B5000

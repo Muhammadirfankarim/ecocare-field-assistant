@@ -14,11 +14,13 @@ import {
   Trash2,
   Check,
   Info,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   BuildingFloorSurvey,
   FloorOption,
   RoomCategory,
+  RoomDiagnosticParams,
   SpecialFloorCode,
   SurveyLocationRow,
   ToiletSubZone,
@@ -26,7 +28,6 @@ import {
 import {
   ECOCARE_UNIT_CATALOG,
   formatDisplayLocation,
-  getRoomSopRecommendation,
   ROOM_TEMPLATE_BY_CATEGORY,
   ROOM_TEMPLATES,
   SPECIAL_FLOOR_METADATA,
@@ -40,7 +41,9 @@ import {
   getRowTotalUnits,
   sortSurveyLocations,
 } from '@/lib/floorSurveySchema';
+import { createDefaultDiagnosticParams } from '@/lib/roomDiagnosticEngine';
 import { triggerHaptic } from '@/lib/nativeBridge';
+import RoomDiagnosticPanel from './RoomDiagnosticPanel';
 
 export interface FloorSurveyBuilderProps {
   survey: BuildingFloorSurvey;
@@ -86,6 +89,9 @@ export default function FloorSurveyBuilder({
     locId: string;
     message: string;
   } | null>(null);
+  const [expandedDiagnosticIds, setExpandedDiagnosticIds] = useState<
+    Record<string, boolean>
+  >({});
 
   const floorOptions = useMemo(
     () => buildFloorOptions(survey.totalFloors, survey.includeSpecialFloors),
@@ -210,6 +216,11 @@ export default function FloorSurveyBuilder({
           ),
           units: {},
           notes: '',
+          diagnosticParams: createDefaultDiagnosticParams(
+            'TOILET',
+            zone,
+            survey.segmen
+          ),
           sortOrder: maxSort + idx + 1,
           updatedAtUtc: now,
         });
@@ -228,6 +239,11 @@ export default function FloorSurveyBuilder({
         displayLocation: formatDisplayLocation(baseName, detail, 'GENERAL', ''),
         units: {},
         notes: '',
+        diagnosticParams: createDefaultDiagnosticParams(
+          selectedRoomCategory,
+          'GENERAL',
+          survey.segmen
+        ),
         sortOrder: maxSort + 1,
         updatedAtUtc: now,
       });
@@ -237,6 +253,15 @@ export default function FloorSurveyBuilder({
       ...prev,
       locations: [...prev.locations, ...newRows],
     }));
+
+    // Buka otomatis panel Parameter SOP untuk ruangan yang baru ditambahkan
+    setExpandedDiagnosticIds((prev) => {
+      const next = { ...prev };
+      for (const row of newRows) {
+        next[row.id] = true;
+      }
+      return next;
+    });
 
     setCustomDetailName('');
     void triggerHaptic('light');
@@ -335,31 +360,52 @@ export default function FloorSurveyBuilder({
     }));
   };
 
-  const handleApplySopRecommendation = (loc: SurveyLocationRow) => {
-    const { units, rationale } = getRoomSopRecommendation(
-      loc.roomCategory,
-      loc.subZone,
-      survey.segmen
-    );
+  const handleUpdateDiagnosticParams = (
+    locId: string,
+    nextParams: RoomDiagnosticParams
+  ) => {
     const now = new Date().toISOString();
+    onUpdateSurvey((prev) => ({
+      ...prev,
+      locations: prev.locations.map((item) =>
+        item.id === locId
+          ? { ...item, diagnosticParams: nextParams, updatedAtUtc: now }
+          : item
+      ),
+    }));
+  };
 
+  const handleApplyDiagnosticRecommendation = (
+    loc: SurveyLocationRow,
+    recommendedUnits: Record<string, number>,
+    autoNotes: string | null
+  ) => {
+    const now = new Date().toISOString();
     onUpdateSurvey((prev) => ({
       ...prev,
       locations: prev.locations.map((item) => {
         if (item.id !== loc.id) return item;
-        const mergedUnits = { ...item.units };
-        for (const [unitId, qty] of Object.entries(units)) {
-          mergedUnits[unitId] = Math.max(mergedUnits[unitId] || 0, qty);
-        }
+        const nextNotes =
+          autoNotes && autoNotes.trim().length > 0
+            ? autoNotes
+            : item.notes;
         return {
           ...item,
-          units: mergedUnits,
+          units: { ...recommendedUnits },
+          notes: nextNotes,
           updatedAtUtc: now,
         };
       }),
     }));
 
-    setSopFeedback({ locId: loc.id, message: rationale });
+    const totalApplied = Object.values(recommendedUnits).reduce(
+      (sum, n) => sum + n,
+      0
+    );
+    setSopFeedback({
+      locId: loc.id,
+      message: `Rekomendasi SOP standar (${totalApplied} unit) telah diterapkan ke ${loc.displayLocation}. Anda tetap bisa menyesuaikan angkanya secara manual di bawah.`,
+    });
     setTimeout(() => {
       setSopFeedback((curr) => (curr?.locId === loc.id ? null : curr));
     }, 5500);
@@ -406,6 +452,11 @@ export default function FloorSurveyBuilder({
           ),
           units: clonedUnits,
           notes: loc.notes,
+          diagnosticParams: createDefaultDiagnosticParams(
+            'TOILET',
+            zone,
+            survey.segmen
+          ),
           sortOrder: loc.sortOrder + idx * 0.1,
           updatedAtUtc: now,
         };
@@ -813,12 +864,24 @@ export default function FloorSurveyBuilder({
                   <div className="flex items-center gap-1.5 flex-wrap shrink-0">
                     <button
                       type="button"
-                      onClick={() => handleApplySopRecommendation(loc)}
-                      title="Isi otomatis unit standar SOP EcoCare untuk ruangan ini"
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold transition"
+                      onClick={() =>
+                        setExpandedDiagnosticIds((prev) => ({
+                          ...prev,
+                          [loc.id]: !prev[loc.id],
+                        }))
+                      }
+                      title="Buka parameter kondisi lapangan untuk penentuan unit standar SOP EcoCare"
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition ${
+                        expandedDiagnosticIds[loc.id]
+                          ? 'bg-emerald-700 text-white border-emerald-800 shadow-2xs'
+                          : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+                      }`}
                     >
-                      <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
-                      <span>Isi Saran SOP</span>
+                      <SlidersHorizontal className="h-3.5 w-3.5" />
+                      <span>Parameter SOP</span>
+                      {loc.diagnosticParams && (
+                        <Sparkles className="h-3 w-3 opacity-80" />
+                      )}
                     </button>
 
                     {loc.roomCategory === 'TOILET' && (
@@ -862,6 +925,26 @@ export default function FloorSurveyBuilder({
                     <Info className="h-3.5 w-3.5 text-emerald-600 shrink-0 mt-0.5" />
                     <span>{sopFeedback.message}</span>
                   </div>
+                )}
+
+                {/* Panel Parameter Diagnostik SOP EcoCare */}
+                {expandedDiagnosticIds[loc.id] && (
+                  <RoomDiagnosticPanel
+                    location={loc}
+                    segmen={survey.segmen}
+                    hariAktif={survey.hariAktif}
+                    jamOperasional={survey.jamOperasional}
+                    onParamsChange={(nextParams) =>
+                      handleUpdateDiagnosticParams(loc.id, nextParams)
+                    }
+                    onApplyRecommendation={(recommendedUnits, autoNotes) =>
+                      handleApplyDiagnosticRecommendation(
+                        loc,
+                        recommendedUnits,
+                        autoNotes
+                      )
+                    }
+                  />
                 )}
 
                 {/* Panel Pecah Zona Toilet (SOP) */}
@@ -1101,7 +1184,7 @@ export default function FloorSurveyBuilder({
                       })}
                     </div>
 
-                    {/* Dropdown Pencarian Semua 23 Unit EcoCare */}
+                    {/* Dropdown Pencarian Semua 24 Unit EcoCare */}
                     <div className="flex flex-col sm:flex-row gap-2 pt-1">
                       <input
                         type="text"
@@ -1130,7 +1213,7 @@ export default function FloorSurveyBuilder({
                           className="w-full appearance-none rounded-lg border border-slate-300 bg-slate-50 hover:bg-white px-3 py-1.5 pr-8 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600 cursor-pointer"
                         >
                           <option value="">
-                            + Pilih dari 23 Katalog Unit EcoCare...
+                            + Pilih dari 24 Katalog Unit EcoCare...
                           </option>
                           {filteredCatalog.map((u) => (
                             <option key={u.id} value={u.id}>
