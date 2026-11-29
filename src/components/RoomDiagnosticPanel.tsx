@@ -167,19 +167,14 @@ export default function RoomDiagnosticPanel({
   return (
     <div className="bg-emerald-50/40 border-b border-emerald-200/80 p-4 space-y-4 text-xs">
       {/* Header Panel Parameter */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-emerald-200/70">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-emerald-200/70">
         <div className="flex items-center gap-2">
           <div className="p-1.5 rounded-lg bg-emerald-800 text-white">
             <SlidersHorizontal className="h-3.5 w-3.5" />
           </div>
-          <div>
-            <h5 className="font-extrabold text-emerald-950 text-xs sm:text-sm">
-              Parameter Standar Penentuan Unit EcoCare (Berbasis SOP)
-            </h5>
-            <p className="text-[11px] text-emerald-800/80">
-              Pilih kondisi fisik lapangan ruangan ini agar sistem menentukan tipe &amp; jumlah unit secara standar tanpa asumsi
-            </p>
-          </div>
+          <h5 className="font-extrabold text-emerald-950 text-xs sm:text-sm">
+            Parameter Kondisi Ruangan
+          </h5>
         </div>
       </div>
 
@@ -190,12 +185,12 @@ export default function RoomDiagnosticPanel({
         <div className="space-y-3">
           {isToiletWithFixtures && (
             <>
-              {/* 1. Kondisi Pipa Kloset & Urinoir -> EST vs EDST */}
+              {/* 1. Kondisi Pipa Kloset & Urinoir */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <span className="font-bold text-slate-800 flex items-center gap-1.5">
                     <Droplets className="h-3.5 w-3.5 text-emerald-700" />
-                    <span>1. Kondisi Pipa Kloset &amp; Urinoir (EST vs EDST)</span>
+                    <span>1. Kondisi Pipa Kloset &amp; Urinoir</span>
                   </span>
                   {params.kondisiPipa !== 'NONE' && (
                     <Stepper
@@ -209,26 +204,14 @@ export default function RoomDiagnosticPanel({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {(
                     [
-                      {
-                        val: 'PIPA_MANUAL',
-                        title: 'Pipa Luar Biasa (Bisa Dibor)',
-                        desc: 'Pakai EST mekanis bilas otomatis tanpa baterai.',
-                      },
-                      {
-                        val: 'PIPA_TANAM',
-                        title: 'Pipa Tanam / Sensor / Marmer',
-                        desc: 'Dilarang dibor! Wajib pakai EDST tetes digital.',
-                      },
-                      {
-                        val: 'NONE',
-                        title: 'Tidak Perlu / Lewati',
-                        desc: 'Tidak pasang unit sanitizer pipa di zona ini.',
-                      },
+                      { val: 'PIPA_MANUAL', title: 'Pipa Luar (EST)' },
+                      { val: 'PIPA_TANAM', title: 'Pipa Tanam / Marmer (EDST)' },
+                      { val: 'NONE', title: 'Lewati' },
                     ] as const
                   ).map((opt) => (
                     <label
                       key={opt.val}
-                      className={`p-2.5 rounded-xl border cursor-pointer flex items-start gap-2 transition ${
+                      className={`px-3 py-2 rounded-xl border cursor-pointer flex items-center gap-2 transition ${
                         params.kondisiPipa === opt.val
                           ? 'border-emerald-600 bg-white shadow-2xs ring-1 ring-emerald-500/30'
                           : 'border-slate-200 bg-white/70 hover:bg-white'
@@ -239,14 +222,9 @@ export default function RoomDiagnosticPanel({
                         name={`pipa-${location.id}`}
                         checked={params.kondisiPipa === opt.val}
                         onChange={() => patch({ kondisiPipa: opt.val as KondisiPipa })}
-                        className="mt-0.5 accent-emerald-700"
+                        className="accent-emerald-700"
                       />
-                      <div>
-                        <strong className="block text-slate-900">{opt.title}</strong>
-                        <span className="text-[10px] text-slate-500 leading-tight block">
-                          {opt.desc}
-                        </span>
-                      </div>
+                      <strong className="text-slate-900">{opt.title}</strong>
                     </label>
                   ))}
                 </div>
@@ -256,23 +234,16 @@ export default function RoomDiagnosticPanel({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 {canHaveUrinal && (
                   <div className="p-2.5 rounded-xl border border-slate-200 bg-white space-y-2">
-                    <label className="flex items-start gap-2 cursor-pointer">
+                    <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={params.pasangUrinalScreen}
                         onChange={(e) =>
                           patch({ pasangUrinalScreen: e.target.checked })
                         }
-                        className="mt-0.5 accent-emerald-700"
+                        className="accent-emerald-700"
                       />
-                      <div>
-                        <strong className="block text-slate-900">
-                          Pasang Urinal Screen (Anti-Splash &amp; Saringan)
-                        </strong>
-                        <span className="text-[10px] text-slate-500">
-                          Mencegah sumbatan &amp; percikan urine di mangkuk urinoir pria.
-                        </span>
-                      </div>
+                      <strong className="text-slate-900">Urinal Screen</strong>
                     </label>
                     {params.pasangUrinalScreen && (
                       <Stepper
@@ -286,23 +257,16 @@ export default function RoomDiagnosticPanel({
                 )}
 
                 <div className="p-2.5 rounded-xl border border-slate-200 bg-white space-y-2">
-                  <label className="flex items-start gap-2 cursor-pointer">
+                  <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={params.khawatirBakteriKloset}
                       onChange={(e) =>
                         patch({ khawatirBakteriKloset: e.target.checked })
                       }
-                      className="mt-0.5 accent-emerald-700"
+                      className="accent-emerald-700"
                     />
-                    <div>
-                      <strong className="block text-slate-900">
-                        Pembersih Dudukan Kloset (Seat Cleaner / ESC)
-                      </strong>
-                      <span className="text-[10px] text-slate-500">
-                        Untuk toilet kloset duduk agar alas bebas bakteri.
-                      </span>
-                    </div>
+                    <strong className="text-slate-900">Seat Cleaner (ESC)</strong>
                   </label>
                   {params.khawatirBakteriKloset && (
                     <div className="space-y-1.5 pt-1 border-t border-slate-100">
@@ -315,7 +279,7 @@ export default function RoomDiagnosticPanel({
                           }
                           className="accent-purple-700"
                         />
-                        <span>Gunakan Varian Sensor Touchless (Auto T900)</span>
+                        <span>Varian Touchless (Auto T900)</span>
                       </label>
                       <Stepper
                         label="Jumlah Bilik Kloset Duduk"
@@ -329,23 +293,18 @@ export default function RoomDiagnosticPanel({
 
                 {canHaveSanitaryBin && (
                   <div className="p-2.5 rounded-xl border border-slate-200 bg-white space-y-2">
-                    <label className="flex items-start gap-2 cursor-pointer">
+                    <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={params.butuhSanitaryBin}
                         onChange={(e) =>
                           patch({ butuhSanitaryBin: e.target.checked })
                         }
-                        className="mt-0.5 accent-emerald-700"
+                        className="accent-emerald-700"
                       />
-                      <div>
-                        <strong className="block text-slate-900">
-                          Sanitary Bin Pembalut Wanita (ESBD / ESB)
-                        </strong>
-                        <span className="text-[10px] text-slate-500">
-                          Wajib pada bilik toilet wanita/disabilitas agar pipa tidak mampet.
-                        </span>
-                      </div>
+                      <strong className="text-slate-900">
+                        Sanitary Bin (ESBD / ESB)
+                      </strong>
                     </label>
                     {params.butuhSanitaryBin && (
                       <div className="space-y-1.5 pt-1 border-t border-slate-100">
@@ -384,25 +343,18 @@ export default function RoomDiagnosticPanel({
                 )}
 
                 <div className="p-2.5 rounded-xl border border-slate-200 bg-white space-y-2">
-                  <label className="flex items-start gap-2 cursor-pointer">
+                  <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={params.butuhTisuRoll}
                       onChange={(e) => patch({ butuhTisuRoll: e.target.checked })}
-                      className="mt-0.5 accent-emerald-700"
+                      className="accent-emerald-700"
                     />
-                    <div>
-                      <strong className="block text-slate-900">
-                        Dispenser Tisu Gulung Bilik (ETD)
-                      </strong>
-                      <span className="text-[10px] text-slate-500">
-                        Dispenser tisu roll terkunci di tiap bilik kloset.
-                      </span>
-                    </div>
+                    <strong className="text-slate-900">Tisu Roll (ETD)</strong>
                   </label>
                   {params.butuhTisuRoll && (
                     <Stepper
-                      label="Jumlah Bilik Tisu (ETD)"
+                      label="Jumlah Bilik Tisu"
                       value={params.jumlahBilikTisu}
                       min={1}
                       onChange={(v) => patch({ jumlahBilikTisu: v })}
@@ -413,11 +365,11 @@ export default function RoomDiagnosticPanel({
             </>
           )}
 
-          {/* 3. Sabun Wastafel -> ESD vs EFS vs AUTO_SOAP */}
+          {/* Sabun Wastafel */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <span className="font-bold text-slate-800">
-                {isWastafelOnly ? '1.' : '2.'} Kebutuhan Sabun Wastafel (ESD vs EFS vs Touchless Auto)
+                {isWastafelOnly ? '1.' : '2.'} Sabun Wastafel
               </span>
               {params.tipeWastafel !== 'NONE' && (
                 <Stepper
@@ -428,34 +380,18 @@ export default function RoomDiagnosticPanel({
                 />
               )}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
               {(
                 [
-                  {
-                    val: 'TRAFIK_PADAT',
-                    title: 'Trafik Padat (ESD 1L)',
-                    desc: 'Sabun cair 1.000 ml MS1000 agar tidak cepat habis.',
-                  },
-                  {
-                    val: 'TRAFIK_GREEN',
-                    title: 'Green / Hemat Air (EFS)',
-                    desc: 'Sabun busa SP830 hemat air & sabun 35%.',
-                  },
-                  {
-                    val: 'TOUCHLESS_AUTO',
-                    title: 'Otomatis Sensor (Auto)',
-                    desc: 'Flagship tanpa sentuhan (AK1205/1255/1017T/SP811).',
-                  },
-                  {
-                    val: 'NONE',
-                    title: 'Tidak Perlu / Lewati',
-                    desc: 'Tidak ada wastafel di zona ini.',
-                  },
+                  { val: 'TRAFIK_PADAT', title: 'Trafik Padat (ESD 1L)' },
+                  { val: 'TRAFIK_GREEN', title: 'Sabun Busa / Hemat Air (EFS)' },
+                  { val: 'TOUCHLESS_AUTO', title: 'Sensor Otomatis (Auto)' },
+                  { val: 'NONE', title: 'Lewati' },
                 ] as const
               ).map((opt) => (
                 <label
                   key={opt.val}
-                  className={`p-2 rounded-xl border cursor-pointer flex items-start gap-2 transition ${
+                  className={`px-3 py-2 rounded-xl border cursor-pointer flex items-center gap-2 transition ${
                     params.tipeWastafel === opt.val
                       ? 'border-sky-600 bg-white shadow-2xs ring-1 ring-sky-500/30'
                       : 'border-slate-200 bg-white/70 hover:bg-white'
@@ -468,14 +404,9 @@ export default function RoomDiagnosticPanel({
                     onChange={() =>
                       patch({ tipeWastafel: opt.val as TipeWastafel })
                     }
-                    className="mt-0.5 accent-sky-700"
+                    className="accent-sky-700"
                   />
-                  <div>
-                    <strong className="block text-slate-900">{opt.title}</strong>
-                    <span className="text-[10px] text-slate-500 leading-tight block">
-                      {opt.desc}
-                    </span>
-                  </div>
+                  <strong className="text-slate-900">{opt.title}</strong>
                 </label>
               ))}
             </div>
@@ -483,15 +414,15 @@ export default function RoomDiagnosticPanel({
             {params.tipeWastafel === 'TOUCHLESS_AUTO' && (
               <div className="p-2.5 rounded-xl bg-white border border-sky-200 space-y-1.5">
                 <span className="text-[11px] font-bold text-sky-950 block">
-                  Pilih Varian Dispenser Otomatis (Sesuai Segmen &amp; Material):
+                  Varian Otomatis:
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5">
                   {(
                     [
-                      ['AUTO_STAINLESS', 'AK1205/C Stainless 304 IPX5 (RS/VIP)'],
+                      ['AUTO_STAINLESS', 'AK1205/C Stainless 304 (RS/VIP)'],
                       ['AUTO_AK1255', 'Auto Foam AK1255 (Kantor/Umum)'],
-                      ['AUTO_1017T', 'Auto Foam 1017 T (Anti-Kerak 35%)'],
-                      ['AUTO_SP811_WALL', 'SP811/SP812 Dinding (4x AA 12rb shot)'],
+                      ['AUTO_1017T', 'Auto Foam 1017 T'],
+                      ['AUTO_SP811_WALL', 'SP811/SP812 Dinding'],
                     ] as const
                   ).map(([val, lbl]) => (
                     <button
@@ -516,10 +447,10 @@ export default function RoomDiagnosticPanel({
             )}
           </div>
 
-          {/* 4. Pengering Tangan (EMD vs EHD) */}
+          {/* Pengering Tangan */}
           <div className="space-y-1.5">
             <span className="font-bold text-slate-800 block">
-              {isWastafelOnly ? '2.' : '3.'} Pengering Tangan Wastafel (Tisu Lipat EMD vs Hand Dryer EHD)
+              {isWastafelOnly ? '2.' : '3.'} Pengering Tangan
             </span>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               {(
@@ -553,14 +484,14 @@ export default function RoomDiagnosticPanel({
               params.metodePengeringTangan === 'BOTH_EMD_EHD') && (
               <div className="p-2.5 rounded-xl bg-white border border-emerald-200 space-y-1.5">
                 <span className="text-[11px] font-bold text-emerald-950 block">
-                  Tipe Hand Dryer (Sesuai Kapasitas &amp; Trafik):
+                  Varian Hand Dryer:
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
                   {(
                     [
-                      ['JET_MINI_AK2822', 'Mini High-Speed AK2822 (Hemat Ruang)'],
-                      ['COFFEEMAKER', 'Coffeemaker ABS (Kantor / Restoran)'],
-                      ['HANDS_IN_DUAL', 'Dual-Jet Hands-In (Mall/Hotel/VIP)'],
+                      ['JET_MINI_AK2822', 'Mini High-Speed AK2822'],
+                      ['COFFEEMAKER', 'Coffeemaker ABS'],
+                      ['HANDS_IN_DUAL', 'Dual-Jet Hands-In'],
                     ] as const
                   ).map(([val, lbl]) => (
                     <button
@@ -586,7 +517,7 @@ export default function RoomDiagnosticPanel({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
               <div className="p-2.5 rounded-xl border border-slate-200 bg-white space-y-2">
                 <span className="font-bold text-slate-800 block">
-                  4. Pengharum di Zona Toilet Ini
+                  4. Pengharum
                 </span>
                 <select
                   value={params.pengharumRuang}
@@ -595,15 +526,15 @@ export default function RoomDiagnosticPanel({
                   }
                   className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold bg-white outline-none focus:border-emerald-600"
                 >
-                  <option value="LCD_SPRAY">LCD Automatic Spray (Standar Toilet)</option>
-                  <option value="EAF_BLOWER">EAF Kipas Hening (Non-Aerosol)</option>
-                  <option value="SCENT_A80">SC-008 A80 Nano Mist (Toilet VIP)</option>
-                  <option value="SCENT_D300">SC-006 D300 Stand Alone (Toilet Luas)</option>
-                  <option value="NONE">Tidak Perlu Pengharum</option>
+                  <option value="LCD_SPRAY">LCD Spray (Standar Toilet)</option>
+                  <option value="EAF_BLOWER">EAF Kipas Hening</option>
+                  <option value="SCENT_A80">SC-008 A80 (Toilet VIP)</option>
+                  <option value="SCENT_D300">SC-006 D300 (Toilet Luas)</option>
+                  <option value="NONE">Lewati</option>
                 </select>
                 {params.pengharumRuang !== 'NONE' && (
                   <Stepper
-                    label="Jumlah Titik Pengharum"
+                    label="Jumlah Unit"
                     value={params.jumlahTitikPengharum}
                     min={1}
                     onChange={(v) => patch({ jumlahTitikPengharum: v })}
@@ -612,23 +543,18 @@ export default function RoomDiagnosticPanel({
               </div>
 
               <div className="p-2.5 rounded-xl border border-slate-200 bg-white space-y-2">
-                <label className="flex items-start gap-2 cursor-pointer">
+                <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={params.butuhSabunShower}
                     onChange={(e) =>
                       patch({ butuhSabunShower: e.target.checked })
                     }
-                    className="mt-0.5 accent-emerald-700"
+                    className="accent-emerald-700"
                   />
-                  <div>
-                    <strong className="block text-slate-900">
-                      Ada Bilik Shower Mandi (SP 829 / SP 819)
-                    </strong>
-                    <span className="text-[10px] text-slate-500">
-                      Untuk kamar mandi hotel, gym, atau shower eksekutif.
-                    </span>
-                  </div>
+                  <strong className="text-slate-900">
+                    Shower Soap (SP 829 / SP 819)
+                  </strong>
                 </label>
                 {params.butuhSabunShower && (
                   <div className="space-y-1.5 pt-1 border-t border-slate-100">
@@ -674,7 +600,7 @@ export default function RoomDiagnosticPanel({
                     className="accent-emerald-700"
                   />
                   <span className="font-semibold text-slate-800">
-                    Tambah Hand Sanitizer Pintu Keluar (EHS)
+                    Hand Sanitizer (EHS)
                   </span>
                 </label>
               </div>
@@ -692,7 +618,7 @@ export default function RoomDiagnosticPanel({
             <div className="flex items-center justify-between flex-wrap gap-2">
               <span className="font-bold text-slate-800 flex items-center gap-1.5">
                 <Wind className="h-3.5 w-3.5 text-emerald-700" />
-                <span>1. Cakupan Ruangan &amp; Sistem Scenting / Pengharum</span>
+                <span>1. Scenting / Pengharum</span>
               </span>
               {params.kondisiScentingLobi !== 'NONE' && (
                 <Stepper
@@ -706,17 +632,17 @@ export default function RoomDiagnosticPanel({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
               {(
                 [
-                  ['STANDALONE_300', 'Sedang s/d 300 m³ (D300)', 'Meja resepsionis / lobi ukuran sedang (hingga 300 m³).'],
-                  ['FREESTANDING_3000', 'Besar s/d 3.000 m³ (S3000)', 'Standing mandiri tanpa bongkar plafon AC.'],
-                  ['HVAC_5000', 'Atrium / HVAC 5.000 m³ (B5000)', 'Tersambung AC Sentral / AHU gedung.'],
-                  ['SMALL_100', 'Kecil s/d 100 m³ (A80)', 'Meja resepsionis / area kecil (hingga 100 m³).'],
-                  ['WATERBASE_EWB', 'Area Medis / Sensitif (EWB)', '100% berbahan air, bebas alkohol (RS/Klinik).'],
-                  ['NONE', 'Tidak Perlu Scenting', 'Lewati pengharum di lokasi ini.'],
+                  ['STANDALONE_300', 'Sedang ≤300 m³ (D300)'],
+                  ['FREESTANDING_3000', 'Besar ≤3.000 m³ (S3000)'],
+                  ['HVAC_5000', 'HVAC ≤5.000 m³ (B5000)'],
+                  ['SMALL_100', 'Kecil ≤100 m³ (A80)'],
+                  ['WATERBASE_EWB', 'Medis / Sensitif (EWB)'],
+                  ['NONE', 'Lewati'],
                 ] as const
-              ).map(([val, title, desc]) => (
+              ).map(([val, title]) => (
                 <label
                   key={val}
-                  className={`p-2 rounded-xl border cursor-pointer flex items-start gap-2 transition ${
+                  className={`px-3 py-2 rounded-xl border cursor-pointer flex items-center gap-2 transition ${
                     params.kondisiScentingLobi === val
                       ? 'border-emerald-600 bg-white ring-1 ring-emerald-500/30'
                       : 'border-slate-200 bg-white/70 hover:bg-white'
@@ -729,12 +655,9 @@ export default function RoomDiagnosticPanel({
                     onChange={() =>
                       patch({ kondisiScentingLobi: val as KondisiScentingLobi })
                     }
-                    className="mt-0.5 accent-emerald-700"
+                    className="accent-emerald-700"
                   />
-                  <div>
-                    <strong className="block text-slate-900">{title}</strong>
-                    <span className="text-[10px] text-slate-500 block">{desc}</span>
-                  </div>
+                  <strong className="text-slate-900">{title}</strong>
                 </label>
               ))}
             </div>
@@ -742,23 +665,18 @@ export default function RoomDiagnosticPanel({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div className="p-2.5 rounded-xl border border-slate-200 bg-white space-y-2">
-              <label className="flex items-start gap-2 cursor-pointer">
+              <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={params.pintuMasukLicinDebu}
                   onChange={(e) =>
                     patch({ pintuMasukLicinDebu: e.target.checked })
                   }
-                  className="mt-0.5 accent-emerald-700"
+                  className="accent-emerald-700"
                 />
-                <div>
-                  <strong className="block text-slate-900">
-                    Pintu Masuk Rawan Debu / Licin (Keset EDM)
-                  </strong>
-                  <span className="text-[10px] text-slate-500">
-                    Menahan 70% debu &amp; air hujan dari alas kaki tamu.
-                  </span>
-                </div>
+                <strong className="text-slate-900">
+                  Keset Pintu Masuk (EDM)
+                </strong>
               </label>
               {params.pintuMasukLicinDebu && (
                 <Stepper
@@ -771,23 +689,18 @@ export default function RoomDiagnosticPanel({
             </div>
 
             <div className="p-2.5 rounded-xl border border-slate-200 bg-white space-y-2">
-              <label className="flex items-start gap-2 cursor-pointer">
+              <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={params.butuhHandSanitizer}
                   onChange={(e) =>
                     patch({ butuhHandSanitizer: e.target.checked })
                   }
-                  className="mt-0.5 accent-emerald-700"
+                  className="accent-emerald-700"
                 />
-                <div>
-                  <strong className="block text-slate-900">
-                    Titik Hand Sanitizer Resepsionis / Lobi (EHS)
-                  </strong>
-                  <span className="text-[10px] text-slate-500">
-                    Standing pole atau dinding samping meja resepsionis.
-                  </span>
-                </div>
+                <strong className="text-slate-900">
+                  Hand Sanitizer Lobi (EHS)
+                </strong>
               </label>
               {params.butuhHandSanitizer && (
                 <Stepper
@@ -808,21 +721,16 @@ export default function RoomDiagnosticPanel({
       {isCorridorLift && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div className="p-2.5 rounded-xl border border-slate-200 bg-white space-y-2">
-            <label className="flex items-start gap-2 cursor-pointer">
+            <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={params.ruangSempitLift}
                 onChange={(e) => patch({ ruangSempitLift: e.target.checked })}
-                className="mt-0.5 accent-emerald-700"
+                className="accent-emerald-700"
               />
-              <div>
-                <strong className="block text-slate-900">
-                  Ada Sangkar Lift / Ruang Sempit (EAF Kipas Hening)
-                </strong>
-                <span className="text-[10px] text-slate-500">
-                  Tanpa suara desis semprotan agar tidak mengagetkan penumpang.
-                </span>
-              </div>
+              <strong className="text-slate-900">
+                Lift / Ruang Sempit (EAF)
+              </strong>
             </label>
             {params.ruangSempitLift && (
               <Stepper
@@ -835,23 +743,18 @@ export default function RoomDiagnosticPanel({
           </div>
 
           <div className="p-2.5 rounded-xl border border-slate-200 bg-white space-y-2">
-            <label className="flex items-start gap-2 cursor-pointer">
+            <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={params.koridorPublikTerbuka}
                 onChange={(e) =>
                   patch({ koridorPublikTerbuka: e.target.checked })
                 }
-                className="mt-0.5 accent-emerald-700"
+                className="accent-emerald-700"
               />
-              <div>
-                <strong className="block text-slate-900">
-                  Koridor Panjang / Terbuka (LCD Spray Tiap 8–10m)
-                </strong>
-                <span className="text-[10px] text-slate-500">
-                  Timer otomatis menyesuaikan jam operasional gedung.
-                </span>
-              </div>
+              <strong className="text-slate-900">
+                Koridor Terbuka (LCD)
+              </strong>
             </label>
             {params.koridorPublikTerbuka && (
               <Stepper
@@ -874,7 +777,7 @@ export default function RoomDiagnosticPanel({
                 className="accent-emerald-700"
               />
               <strong className="text-slate-900">
-                Hand Sanitizer Foyer Lift / Koridor (EHS)
+                Hand Sanitizer (EHS)
               </strong>
             </label>
             {params.butuhHandSanitizer && (
@@ -896,7 +799,7 @@ export default function RoomDiagnosticPanel({
                 className="accent-emerald-700"
               />
               <strong className="text-slate-900">
-                Keset Depan Lift / Akses Koridor (EDM)
+                Keset Pintu (EDM)
               </strong>
             </label>
             {params.butuhKesetPintu && (
@@ -917,21 +820,16 @@ export default function RoomDiagnosticPanel({
       {isPantry && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div className="p-2.5 rounded-xl border border-slate-200 bg-white space-y-2">
-            <label className="flex items-start gap-2 cursor-pointer">
+            <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={params.masalahLalat}
                 onChange={(e) => patch({ masalahLalat: e.target.checked })}
-                className="mt-0.5 accent-amber-600"
+                className="accent-amber-600"
               />
-              <div>
-                <strong className="block text-slate-900">
-                  Ada Keluhan Lalat / Serangga Terbang (Ecoflies EFL)
-                </strong>
-                <span className="text-[10px] text-slate-500">
-                  Formula ramah pangan, dipasang min. 2 m dekat pintu dapur.
-                </span>
-              </div>
+              <strong className="text-slate-900">
+                Pengendali Lalat (EFL)
+              </strong>
             </label>
             {params.masalahLalat && (
               <Stepper
@@ -944,23 +842,18 @@ export default function RoomDiagnosticPanel({
           </div>
 
           <div className="p-2.5 rounded-xl border border-slate-200 bg-white space-y-2">
-            <label className="flex items-start gap-2 cursor-pointer">
+            <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={params.sabunPantryEkonomis}
                 onChange={(e) =>
                   patch({ sabunPantryEkonomis: e.target.checked })
                 }
-                className="mt-0.5 accent-amber-600"
+                className="accent-amber-600"
               />
-              <div>
-                <strong className="block text-slate-900">
-                  Wastafel Pantry Staf (ESD Fave 701W Kompak)
-                </strong>
-                <span className="text-[10px] text-slate-500">
-                  Ukuran ramping 500 ml untuk area cuci tangan &amp; alat makan.
-                </span>
-              </div>
+              <strong className="text-slate-900">
+                Sabun Wastafel (ESD)
+              </strong>
             </label>
             {params.sabunPantryEkonomis && (
               <Stepper
@@ -973,21 +866,16 @@ export default function RoomDiagnosticPanel({
           </div>
 
           <div className="p-2.5 rounded-xl border border-slate-200 bg-white space-y-2">
-            <label className="flex items-start gap-2 cursor-pointer">
+            <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={params.kesetMinyakDapur}
                 onChange={(e) => patch({ kesetMinyakDapur: e.target.checked })}
-                className="mt-0.5 accent-amber-600"
+                className="accent-amber-600"
               />
-              <div>
-                <strong className="block text-slate-900">
-                  Keset Khusus Serap Minyak &amp; Lemak Dapur (EDM)
-                </strong>
-                <span className="text-[10px] text-slate-500">
-                  Menjaga area transisi dapur-kantin tidak licin.
-                </span>
-              </div>
+              <strong className="text-slate-900">
+                Keset Dapur (EDM)
+              </strong>
             </label>
             {params.kesetMinyakDapur && (
               <Stepper
@@ -1000,23 +888,18 @@ export default function RoomDiagnosticPanel({
           </div>
 
           <div className="p-2.5 rounded-xl border border-slate-200 bg-white space-y-2">
-            <label className="flex items-start gap-2 cursor-pointer">
+            <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={params.handSanitizerOlahMakanan}
                 onChange={(e) =>
                   patch({ handSanitizerOlahMakanan: e.target.checked })
                 }
-                className="mt-0.5 accent-amber-600"
+                className="accent-amber-600"
               />
-              <div>
-                <strong className="block text-slate-900">
-                  Area Olah Pangan Butuh Touchless (Auto AK1255)
-                </strong>
-                <span className="text-[10px] text-slate-500">
-                  Juru masak bebas sentuh dispenser sebelum mengolah makanan.
-                </span>
-              </div>
+              <strong className="text-slate-900">
+                Sabun Touchless Dapur (Auto)
+              </strong>
             </label>
             <label className="flex items-center gap-2 pt-1 border-t border-slate-100 cursor-pointer">
               <input
@@ -1032,7 +915,7 @@ export default function RoomDiagnosticPanel({
                 className="accent-amber-600"
               />
               <span className="font-semibold text-slate-800">
-                Tambah Tisu Lipat Wastafel (EMD)
+                Tisu Lipat (EMD)
               </span>
             </label>
           </div>
@@ -1047,7 +930,7 @@ export default function RoomDiagnosticPanel({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <span className="font-bold text-slate-800">
-                1. Jenis Pengharum Sesuai Karakteristik Ruangan
+                1. Pengharum Ruangan
               </span>
               {params.pengharumRuang !== 'NONE' && (
                 <Stepper
@@ -1061,17 +944,17 @@ export default function RoomDiagnosticPanel({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
               {(
                 [
-                  ['SCENT_A80', 'Mini Scent A80 (Rapat/VIP)', 'Ultra-senyap nano mist <30dB untuk ruang rapat/VIP.'],
-                  ['EMB_ESSENTIAL', 'Microburst EMB (Essential Oil)', 'Aromaterapi minyak esensial kompak di dinding.'],
-                  ['EWB_WATERBASE', 'Waterbase EWB (Medis/Laktasi)', '100% air bebas alkohol & propelan, aman pernapasan.'],
-                  ['LCD_SPRAY', 'LCD Spray (Ruangan Umum)', 'Aerosol bertimer otomatis sesuai jam kerja.'],
-                  ['EAF_BLOWER', 'EAF Kipas Hening', 'Untuk ruang tertutup sempit tanpa suara semprotan.'],
-                  ['NONE', 'Tidak Perlu Pengharum', 'Lewati unit pengharum di ruangan ini.'],
+                  ['SCENT_A80', 'Mini Scent A80 (Rapat/VIP)'],
+                  ['EMB_ESSENTIAL', 'Microburst EMB (Essential)'],
+                  ['EWB_WATERBASE', 'Waterbase EWB (Medis/Laktasi)'],
+                  ['LCD_SPRAY', 'LCD Spray (Umum)'],
+                  ['EAF_BLOWER', 'EAF Kipas Hening'],
+                  ['NONE', 'Lewati'],
                 ] as const
-              ).map(([val, title, desc]) => (
+              ).map(([val, title]) => (
                 <label
                   key={val}
-                  className={`p-2 rounded-xl border cursor-pointer flex items-start gap-2 transition ${
+                  className={`px-3 py-2 rounded-xl border cursor-pointer flex items-center gap-2 transition ${
                     params.pengharumRuang === val
                       ? 'border-emerald-600 bg-white ring-1 ring-emerald-500/30'
                       : 'border-slate-200 bg-white/70 hover:bg-white'
@@ -1084,12 +967,9 @@ export default function RoomDiagnosticPanel({
                     onChange={() =>
                       patch({ pengharumRuang: val as PengharumRuang })
                     }
-                    className="mt-0.5 accent-emerald-700"
+                    className="accent-emerald-700"
                   />
-                  <div>
-                    <strong className="block text-slate-900">{title}</strong>
-                    <span className="text-[10px] text-slate-500 block">{desc}</span>
-                  </div>
+                  <strong className="text-slate-900">{title}</strong>
                 </label>
               ))}
             </div>
@@ -1097,7 +977,7 @@ export default function RoomDiagnosticPanel({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div className="p-2.5 rounded-xl border border-slate-200 bg-white space-y-2">
-              <label className="flex items-start gap-2 cursor-pointer">
+              <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={params.tipeWastafel !== 'NONE'}
@@ -1109,16 +989,11 @@ export default function RoomDiagnosticPanel({
                       jumlahWastafel: 1,
                     })
                   }
-                  className="mt-0.5 accent-emerald-700"
+                  className="accent-emerald-700"
                 />
-                <div>
-                  <strong className="block text-slate-900">
-                    Ada Wastafel di Dalam Ruangan
-                  </strong>
-                  <span className="text-[10px] text-slate-500">
-                    Misal ruang tindakan, poli, atau ruang laktasi.
-                  </span>
-                </div>
+                <strong className="text-slate-900">
+                  Wastafel di Ruangan
+                </strong>
               </label>
               {params.tipeWastafel !== 'NONE' && (
                 <div className="space-y-1.5 pt-1 border-t border-slate-100">
@@ -1146,30 +1021,25 @@ export default function RoomDiagnosticPanel({
                       }
                       className="accent-emerald-700"
                     />
-                    <span>Tambah Tisu Lipat (EMD)</span>
+                    <span>Tisu Lipat (EMD)</span>
                   </label>
                 </div>
               )}
             </div>
 
             <div className="p-2.5 rounded-xl border border-slate-200 bg-white space-y-2">
-              <label className="flex items-start gap-2 cursor-pointer">
+              <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={params.butuhHandSanitizer}
                   onChange={(e) =>
                     patch({ butuhHandSanitizer: e.target.checked })
                   }
-                  className="mt-0.5 accent-emerald-700"
+                  className="accent-emerald-700"
                 />
-                <div>
-                  <strong className="block text-slate-900">
-                    Hand Sanitizer Pintu Ruangan (EHS)
-                  </strong>
-                  <span className="text-[10px] text-slate-500">
-                    Pasang di samping pintu masuk ruang rapat/klinik.
-                  </span>
-                </div>
+                <strong className="text-slate-900">
+                  Hand Sanitizer (EHS)
+                </strong>
               </label>
               {params.butuhHandSanitizer && (
                 <Stepper
@@ -1182,21 +1052,16 @@ export default function RoomDiagnosticPanel({
             </div>
 
             <div className="p-2.5 rounded-xl border border-slate-200 bg-white space-y-2">
-              <label className="flex items-start gap-2 cursor-pointer">
+              <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={params.butuhKesetPintu}
                   onChange={(e) => patch({ butuhKesetPintu: e.target.checked })}
-                  className="mt-0.5 accent-emerald-700"
+                  className="accent-emerald-700"
                 />
-                <div>
-                  <strong className="block text-slate-900">
-                    Keset Akses Pintu (EDM)
-                  </strong>
-                  <span className="text-[10px] text-slate-500">
-                    Menjaga karpet ruang rapat / area wudhu musholla.
-                  </span>
-                </div>
+                <strong className="text-slate-900">
+                  Keset Pintu (EDM)
+                </strong>
               </label>
               {params.butuhKesetPintu && (
                 <Stepper
@@ -1219,7 +1084,7 @@ export default function RoomDiagnosticPanel({
           <span className="font-extrabold text-emerald-950 flex items-center gap-1.5 text-xs">
             <Sparkles className="h-4 w-4 text-emerald-600" />
             <span>
-              Hasil Rekomendasi Standar SOP ({totalRecommendedUnits} Unit)
+              Ringkasan Unit ({totalRecommendedUnits} Unit)
             </span>
           </span>
           {evaluation.lcdIntervalMinutes && (
@@ -1246,30 +1111,21 @@ export default function RoomDiagnosticPanel({
 
         {evaluation.items.length === 0 ? (
           <p className="text-[11px] text-slate-500 italic">
-            Tidak ada unit yang dipilih dari parameter di atas (semua opsi dilewati).
+            Belum ada unit dipilih — centang kondisi di atas atau tambah manual di bawah.
           </p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {evaluation.items.map((item) => (
-              <div
+              <span
                 key={`${item.unitId}-${item.variantLabel}`}
-                className="p-2 rounded-lg border border-slate-200 bg-slate-50/70 space-y-0.5"
+                title={`${item.variantLabel} — ${item.rationale}`}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50/70 text-[11px] font-extrabold text-emerald-950"
               >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="font-extrabold text-slate-900 text-[11px]">
-                    {item.excelHeader}
-                  </span>
-                  <span className="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-900 font-extrabold text-[10px]">
-                    {item.qty} unit
-                  </span>
-                </div>
-                <p className="text-[10px] font-bold text-emerald-800">
-                  {item.variantLabel}
-                </p>
-                <p className="text-[10px] text-slate-600 leading-snug">
-                  {item.rationale}
-                </p>
-              </div>
+                <span>{item.excelHeader}</span>
+                <span className="px-1.5 py-0.2 rounded bg-emerald-700 text-white text-[10px]">
+                  × {item.qty}
+                </span>
+              </span>
             ))}
           </div>
         )}
@@ -1282,7 +1138,7 @@ export default function RoomDiagnosticPanel({
               onChange={(e) => setIncludeAutoNotes(e.target.checked)}
               className="accent-emerald-700"
             />
-            <span>Sertakan keterangan varian &amp; SOP ke kolom KET</span>
+            <span>Sertakan ringkasan SOP ke kolom KET</span>
           </label>
 
           <button
@@ -1297,7 +1153,7 @@ export default function RoomDiagnosticPanel({
           >
             <CheckCircle2 className="h-4 w-4" />
             <span>
-              Terapkan Rekomendasi Standar ({totalRecommendedUnits} Unit) ke Ruangan Ini
+              Terapkan ({totalRecommendedUnits} Unit)
             </span>
           </button>
         </div>

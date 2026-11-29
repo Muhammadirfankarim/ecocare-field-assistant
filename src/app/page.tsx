@@ -781,9 +781,6 @@ export default function HyCareFloorSurveyPage() {
                         <h2 className="text-sm sm:text-base font-bold text-slate-900">
                           Profil Gedung &amp; Jumlah Lantai
                         </h2>
-                        <p className="text-xs text-slate-500">
-                          Masukkan nama gedung dan jumlah lantai untuk memunculkan pilihan lantai 1–N
-                        </p>
                       </div>
                     </div>
 

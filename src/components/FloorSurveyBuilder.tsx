@@ -612,7 +612,7 @@ export default function FloorSurveyBuilder({
                 Pendataan Survei per Lantai
               </h2>
               <p className="text-xs text-slate-500">
-                Pilih nomor lantai (1–{survey.totalFloors}), lalu tambahkan ruangan &amp; unit EcoCare di lantai tersebut
+                Ketik langsung no. lantai (misal: 26, GF, B1) atau pilih dari daftar
               </p>
             </div>
           </div>
@@ -820,9 +820,6 @@ export default function FloorSurveyBuilder({
             </span>
             <span>Tambah Ruangan / Titik Lokasi</span>
           </h3>
-          <span className="text-[11px] text-slate-400 hidden sm:inline">
-            Bisa detail hingga nama ruang &amp; zona toilet (Men/Women/Disabilitas)
-          </span>
         </div>
 
         {/* Grid Pilihan Tipe Ruangan */}
@@ -891,10 +888,7 @@ export default function FloorSurveyBuilder({
             <div className="pt-2 border-t border-slate-200 space-y-2">
               <div className="flex items-center justify-between flex-wrap gap-1">
                 <span className="text-[11px] font-bold text-emerald-900">
-                  Pemecahan SOP Zona Toilet (Centang yang tersedia di lantai ini):
-                </span>
-                <span className="text-[10px] text-slate-500">
-                  Masing-masing dicatat terpisah agar unit seperti LCD/Scent Air jelas per ruangannya
+                  Zona Toilet:
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -933,9 +927,7 @@ export default function FloorSurveyBuilder({
               Belum Ada Ruangan di {activeFloorOption.floorLabel}
             </h4>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
-              Pilih jenis ruangan di atas (misal <strong>Lobby</strong>,{' '}
-              <strong>Toilet</strong> dengan pecahan Men/Women/Disabilitas, atau{' '}
-              <strong>Ruang Meeting</strong> seperti Ruang Mawar), lalu isi unit EcoCare-nya.
+              Pilih jenis ruangan di atas untuk mulai mengisi lantai ini.
             </p>
           </div>
         ) : (
@@ -1231,9 +1223,6 @@ export default function FloorSurveyBuilder({
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-[10px] text-slate-500 truncate">
-                                  {spec?.officialName || unitId}
-                                </p>
                               </div>
 
                               <div className="flex items-center gap-1 shrink-0">

@@ -12,6 +12,7 @@ import {
   buildFloorOptions,
   buildingFloorSurveySchema,
   computeSurveyAnalytics,
+  parseTypedFloorInput,
   validateBuildingSurvey,
 } from '@/lib/floorSurveySchema';
 import {
@@ -26,7 +27,7 @@ import {
   importSurveysJsonBackup,
   mergeLocalAndRemoteSurveys,
 } from '@/lib/surveySyncStore';
-import { BuildingFloorSurvey, SurveyLocationRow } from '@/types/floorSurvey';
+import { BuildingFloorSurvey, RoomCategory, SurveyLocationRow } from '@/types/floorSurvey';
 
 function makeLocation(
   partial: Partial<SurveyLocationRow> & { id: string; floorNumber: number }
@@ -557,8 +558,8 @@ describe('Standardized Room Diagnostic SOP Engine', () => {
     expect(small100Res.units.SCENT_A80).toBe(1);
   });
 
-  it('contains zero electricity/power/cost bias claims in catalog and diagnostic rationales', () => {
-    const forbiddenPattern = /\b(kWh|Watt|220V|listrik)\b|Rp\s?\d|1\.?350W|900W|12W/i;
+  it('contains zero electricity/power/cost or Green wording in catalog and diagnostic rationales', () => {
+    const forbiddenPattern = /\b(kWh|Watt|220V|listrik|green)\b|Rp\s?\d|1\.?350W|900W|12W/i;
     for (const unit of ECOCARE_UNIT_CATALOG) {
       expect(unit.summaryInsight).not.toMatch(forbiddenPattern);
       expect(unit.sopPlacement).not.toMatch(forbiddenPattern);
@@ -581,6 +582,23 @@ describe('Standardized Room Diagnostic SOP Engine', () => {
       expect(item.rationale).not.toMatch(forbiddenPattern);
     }
     expect(lobbyRes.autoNotesSummary).not.toMatch(forbiddenPattern);
+
+    const efsRes = evaluateRoomDiagnostic(
+      'TOILET',
+      'MEN_ROOM',
+      'Commercial Office (COF)',
+      {
+        ...createDefaultDiagnosticParams('TOILET', 'MEN_ROOM', 'Commercial Office (COF)'),
+        tipeWastafel: 'TRAFIK_GREEN',
+        jumlahWastafel: 2,
+      },
+      '5 Hari Kerja',
+      10
+    );
+    for (const item of efsRes.items) {
+      expect(item.variantLabel).not.toMatch(forbiddenPattern);
+      expect(item.rationale).not.toMatch(forbiddenPattern);
+    }
   });
 
   it('evaluates Pantry, Lactation (with aerosol SOP warning), Corridor/Lift, and Meeting Room', () => {
@@ -682,5 +700,87 @@ describe('Standardized Room Diagnostic SOP Engine', () => {
 
     expect(buildingFloorSurveySchema.safeParse(legacySurvey).success).toBe(true);
     expect(buildingFloorSurveySchema.safeParse(withParamsSurvey).success).toBe(true);
+  });
+
+  it('starts createDefaultDiagnosticParams completely blank with 0 auto-selected units for all room categories', () => {
+    const categories: RoomCategory[] = [
+      'LOBBY',
+      'TOILET',
+      'MEETING_ROOM',
+      'WAITING_ROOM',
+      'CONSULTATION_CLINIC',
+      'CORRIDOR_LIFT',
+      'PANTRY_KITCHEN',
+      'OFFICE_WORKSPACE',
+      'WORSHIP_MUSHOLLA',
+      'LACTATION_NURSING',
+      'WASHBASIN_WASTAFEL',
+      'CUSTOM',
+    ];
+
+    for (const category of categories) {
+      const defaults = createDefaultDiagnosticParams(
+        category,
+        category === 'TOILET' ? 'MEN_ROOM' : 'GENERAL',
+        'Shopping Mall (SHM)'
+      );
+      const evaluation = evaluateRoomDiagnostic(
+        category,
+        category === 'TOILET' ? 'MEN_ROOM' : 'GENERAL',
+        'Shopping Mall (SHM)',
+        defaults,
+        '7 Hari Kerja',
+        12
+      );
+      expect(evaluation.units).toEqual({});
+      expect(evaluation.items).toEqual([]);
+    }
+  });
+
+  it('parses direct typed floor numbers and special floor codes cleanly', () => {
+    expect(parseTypedFloorInput('26')).toEqual({
+      floorKey: 'F26',
+      floorNumber: 26,
+      isSpecial: false,
+    });
+    expect(parseTypedFloorInput('Lt. 24')).toEqual({
+      floorKey: 'F24',
+      floorNumber: 24,
+      isSpecial: false,
+    });
+    expect(parseTypedFloorInput('Lantai 5')).toEqual({
+      floorKey: 'F5',
+      floorNumber: 5,
+      isSpecial: false,
+    });
+    expect(parseTypedFloorInput('F12')).toEqual({
+      floorKey: 'F12',
+      floorNumber: 12,
+      isSpecial: false,
+    });
+    expect(parseTypedFloorInput('GF')).toMatchObject({
+      floorKey: 'GF',
+      isSpecial: true,
+      specialCode: 'GF',
+    });
+    expect(parseTypedFloorInput('ground')).toMatchObject({
+      floorKey: 'GF',
+      isSpecial: true,
+      specialCode: 'GF',
+    });
+    expect(parseTypedFloorInput('B1')).toMatchObject({
+      floorKey: 'B1',
+      isSpecial: true,
+      specialCode: 'B1',
+    });
+    expect(parseTypedFloorInput('rooftop')).toMatchObject({
+      floorKey: 'RF',
+      isSpecial: true,
+      specialCode: 'RF',
+    });
+    expect(parseTypedFloorInput('0')).toBeNull();
+    expect(parseTypedFloorInput('201')).toBeNull();
+    expect(parseTypedFloorInput('abc')).toBeNull();
+    expect(parseTypedFloorInput('   ')).toBeNull();
   });
 });
