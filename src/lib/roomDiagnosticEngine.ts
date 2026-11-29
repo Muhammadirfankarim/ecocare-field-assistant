@@ -131,7 +131,6 @@ export function createDefaultDiagnosticParams(
         : isLuxuryOrMallSegment(segmen) && roomCategory === 'LOBBY'
         ? 'FREESTANDING_3000'
         : 'STANDALONE_300',
-    dayaListrikScent: 'AUTO',
     pintuMasukLicinDebu: roomCategory === 'LOBBY',
     jumlahPintuMasuk: roomCategory === 'LOBBY' ? 2 : 1,
     pengharumRuang: defaultPengharumRuang,
@@ -206,10 +205,10 @@ function getHandDryerVariantLabel(tipe: TipeHandDryer): string {
     case 'HANDS_IN_DUAL':
       return 'Dual-Jet Hands-In 95 m/s (Trafik Tinggi / Mewah)';
     case 'COFFEEMAKER':
-      return 'Hand Dryer Coffeemaker 1.350W (Kantor / Restoran)';
+      return 'Hand Dryer Coffeemaker (Kantor / Restoran)';
     case 'JET_MINI_AK2822':
     default:
-      return 'Mini High-Speed AK2822 900W (Hemat Ruang)';
+      return 'Mini High-Speed AK2822 (Hemat Ruang)';
   }
 }
 
@@ -257,7 +256,7 @@ export function evaluateRoomDiagnostic(
           qty,
           variantLabel: 'EST Mekanis Bilas (Tanpa Baterai)',
           rationale:
-            'Pipa bilas luar standar dapat dibor sehingga cocok menggunakan katup mekanis EST tanpa listrik/baterai.',
+            'Pipa bilas luar standar dapat dibor sehingga cocok menggunakan katup mekanis EST dengan sistem bilas otomatis.',
         });
         noteParts.push('Pipa luar -> EST');
       } else if (params.kondisiPipa === 'PIPA_TANAM') {
@@ -453,7 +452,7 @@ export function evaluateRoomDiagnostic(
         qty,
         variantLabel: variant,
         rationale:
-          'Menghilangkan 100% sampah kertas tisu basah di area wastafel (memerlukan sumber listrik 220V).',
+          'Menghilangkan 100% sampah kertas tisu basah di area wastafel dengan pengeringan otomatis cepat.',
       });
       noteParts.push(`Hand Dryer: ${variant}`);
     }
@@ -489,7 +488,7 @@ export function evaluateRoomDiagnostic(
           qty,
           variantLabel: 'SC-005 B5000 HVAC Sentral (5.000 m³)',
           rationale:
-            'Terhubung ke ducting AC Sentral (AHU) untuk menyebarkan nano-mist merata di lobi luas. Daya 0,0310 kWh (~Rp16.128/bln).',
+            'Terhubung ke ducting AC Sentral (AHU) untuk menyebarkan nano-mist merata di lobi luas hingga 5.000 m³.',
         });
         noteParts.push('Scenting HVAC 5.000m³ (B5000)');
       } else if (params.kondisiScentingLobi === 'FREESTANDING_3000') {
@@ -502,20 +501,16 @@ export function evaluateRoomDiagnostic(
             'Unit berdiri mandiri untuk atrium/lobi tinggi hingga 3.000 m³ tanpa membongkar instalasi AC.',
         });
         noteParts.push('Scenting Standing 3.000m³ (S3000)');
-      } else if (
-        params.kondisiScentingLobi === 'SMALL_100' ||
-        (params.kondisiScentingLobi === 'STANDALONE_300' &&
-          params.dayaListrikScent === 'LOW_POWER')
-      ) {
+      } else if (params.kondisiScentingLobi === 'SMALL_100') {
         pushItem({
           unitId: 'SCENT_A80',
           excelHeader: UNIT_SPEC_BY_ID['SCENT_A80'].excelHeader,
           qty,
-          variantLabel: 'SC-008 A80 Ultra-Low Power (100 m³)',
+          variantLabel: 'SC-008 A80 Mini Scenting (100 m³)',
           rationale:
-            'Cocok untuk meja resepsionis / lobi kecil; daya sangat hemat 0,0015 kWh (~Rp777/bln).',
+            'Cocok untuk meja resepsionis atau lobi kecil dengan cakupan hingga 100 m³.',
         });
-        noteParts.push('Scenting Hemat Daya A80 (100m³)');
+        noteParts.push('Scenting Mini A80 (100m³)');
       } else if (params.kondisiScentingLobi === 'STANDALONE_300') {
         pushItem({
           unitId: 'SCENT_D300',
@@ -523,7 +518,7 @@ export function evaluateRoomDiagnostic(
           qty,
           variantLabel: 'SC-006 D300 Stand Alone (300 m³)',
           rationale:
-            'Diffuser compact untuk resepsionis & ruang tunggu hingga 300 m³. Daya 0,0060 kWh (~Rp3.096/bln).',
+            'Diffuser compact untuk resepsionis & ruang tunggu hingga 300 m³.',
         });
       } else if (params.kondisiScentingLobi === 'WATERBASE_EWB') {
         pushItem({
@@ -829,7 +824,7 @@ function applyRoomScentSelection(
         qty,
         variantLabel: 'SC-008 A80 Mini Scenting (100 m³, Ultra-Silent)',
         rationale:
-          'Nano-mist ultra-senyap (0,0015 kWh ~Rp777/bln) ideal untuk ruang rapat & direksi.',
+          'Nano-mist ultra-senyap (<30 dB) ideal untuk ruang rapat & direksi hingga 100 m³.',
       });
       noteParts.push('Scent A80 (100m³)');
       break;

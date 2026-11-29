@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
 import {
   createEmptyBuildingSurvey,
+  ECOCARE_UNIT_CATALOG,
   formatDisplayLocation,
   getRoomSopRecommendation,
   TOILET_SUBZONE_LABEL_MAP,
@@ -490,7 +491,7 @@ describe('Standardized Room Diagnostic SOP Engine', () => {
     ).toBe(true);
   });
 
-  it('evaluates Lobby scenting coverage & power tiers deterministically', () => {
+  it('evaluates Lobby scenting strictly by coverage tier without electricity bias', () => {
     const base = createDefaultDiagnosticParams(
       'LOBBY',
       'GENERAL',
@@ -513,7 +514,21 @@ describe('Standardized Room Diagnostic SOP Engine', () => {
     expect(hvacRes.units.SCENT_B5000).toBe(1);
     expect(hvacRes.units.EDM).toBe(3);
 
-    const lowPowerRes = evaluateRoomDiagnostic(
+    const standingRes = evaluateRoomDiagnostic(
+      'LOBBY',
+      'GENERAL',
+      'Commercial Building (COB)',
+      {
+        ...base,
+        kondisiScentingLobi: 'FREESTANDING_3000',
+      },
+      '7 Hari Kerja',
+      12
+    );
+    expect(standingRes.units.SCENT_S3000).toBe(1);
+
+    // Even if legacy dayaListrikScent exists on an old record, STANDALONE_300 must map strictly to SCENT_D300
+    const legacyFieldIgnoredRes = evaluateRoomDiagnostic(
       'LOBBY',
       'GENERAL',
       'Commercial Building (COB)',
@@ -525,22 +540,47 @@ describe('Standardized Room Diagnostic SOP Engine', () => {
       '5 Hari Kerja',
       10
     );
-    expect(lowPowerRes.units.SCENT_A80).toBe(1);
-    expect(lowPowerRes.units.SCENT_D300).toBeUndefined();
+    expect(legacyFieldIgnoredRes.units.SCENT_D300).toBe(1);
+    expect(legacyFieldIgnoredRes.units.SCENT_A80).toBeUndefined();
 
-    const standardD300Res = evaluateRoomDiagnostic(
+    const small100Res = evaluateRoomDiagnostic(
       'LOBBY',
       'GENERAL',
       'Commercial Building (COB)',
       {
         ...base,
-        kondisiScentingLobi: 'STANDALONE_300',
-        dayaListrikScent: 'AUTO',
+        kondisiScentingLobi: 'SMALL_100',
       },
       '5 Hari Kerja',
       10
     );
-    expect(standardD300Res.units.SCENT_D300).toBe(1);
+    expect(small100Res.units.SCENT_A80).toBe(1);
+  });
+
+  it('contains zero electricity/power/cost bias claims in catalog and diagnostic rationales', () => {
+    const forbiddenPattern = /\b(kWh|Watt|220V|listrik)\b|Rp\s?\d|1\.?350W|900W|12W/i;
+    for (const unit of ECOCARE_UNIT_CATALOG) {
+      expect(unit.summaryInsight).not.toMatch(forbiddenPattern);
+      expect(unit.sopPlacement).not.toMatch(forbiddenPattern);
+      expect(unit.powerOrRefillSpec).not.toMatch(forbiddenPattern);
+    }
+
+    const lobbyRes = evaluateRoomDiagnostic(
+      'LOBBY',
+      'GENERAL',
+      'Commercial Building (COB)',
+      {
+        ...createDefaultDiagnosticParams('LOBBY', 'GENERAL', 'Commercial Building (COB)'),
+        kondisiScentingLobi: 'SMALL_100',
+      },
+      '5 Hari Kerja',
+      10
+    );
+    for (const item of lobbyRes.items) {
+      expect(item.variantLabel).not.toMatch(forbiddenPattern);
+      expect(item.rationale).not.toMatch(forbiddenPattern);
+    }
+    expect(lobbyRes.autoNotesSummary).not.toMatch(forbiddenPattern);
   });
 
   it('evaluates Pantry, Lactation (with aerosol SOP warning), Corridor/Lift, and Meeting Room', () => {

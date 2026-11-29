@@ -103,7 +103,7 @@ export const roomDiagnosticParamsSchema = z.object({
     'WATERBASE_EWB',
     'LCD_SPRAY',
   ]),
-  dayaListrikScent: z.enum(['AUTO', 'LOW_POWER', 'HIGH_POWER']),
+  dayaListrikScent: z.enum(['AUTO', 'LOW_POWER', 'HIGH_POWER']).optional(),
   pintuMasukLicinDebu: z.boolean(),
   jumlahPintuMasuk: z.number().int().min(0).max(999),
   pengharumRuang: z.enum([

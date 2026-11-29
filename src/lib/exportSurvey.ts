@@ -85,7 +85,7 @@ function resolveExportColumns(survey: BuildingFloorSurvey): EcoCareUnitSpec[] {
  * Membangun Workbook Excel (.xlsx) lengkap dengan 3 sheet sesuai format "SURVEY OF PREMISES" EcoCare:
  * 1. SURVEY OF PREMISES (Matriks utama + formula SUM + blok ringkasan unit & penjelasan)
  * 2. REKAP PER LANTAI (Agregasi per lantai)
- * 3. PENJELASAN & SOP UNIT (Keterangan produk, SOP pasang, daya/refill, & setting interval LCD)
+ * 3. PENJELASAN & SOP UNIT (Keterangan produk, SOP pasang, spesifikasi/refill, & setting interval LCD)
  */
 export async function buildSurveyExcelWorkbook(
   survey: BuildingFloorSurvey
@@ -585,7 +585,7 @@ export async function buildSurveyExcelWorkbook(
     'TOTAL UNIT',
     'PENJELASAN PRODUK',
     'SOP PEMASANGAN',
-    'SPESIFIKASI DAYA / REFILL',
+    'SPESIFIKASI & REFILL',
   ];
   const ws3HeaderRow = ws3.getRow(3);
   ws3HeaderRow.height = 24;

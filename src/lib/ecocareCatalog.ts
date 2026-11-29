@@ -28,7 +28,7 @@ export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
       'Mesin diffuser teknologi Cold Air Diffusion (uap nano kering) untuk ruang resepsionis, lobi, dan ruang tunggu hingga cakupan 300 m³.',
     sopPlacement:
       'Letakkan di meja resepsionis, konsol lobi, atau pasang di dinding dekat sirkulasi udara masuk.',
-    powerOrRefillSpec: 'Daya hemat 0,0060 kWh (~Rp3.096/bln) • Kapasitas oil 200 ml',
+    powerOrRefillSpec: 'Kapasitas oil 200 ml • Cakupan hingga 300 m³',
     recommendedRooms: ['LOBBY', 'WAITING_ROOM', 'CORRIDOR_LIFT', 'OFFICE_WORKSPACE'],
   },
   {
@@ -120,7 +120,7 @@ export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
       'Unit sanitasi pipa bilas kloset & urinoir mekanis otomatis dengan cairan QC antimikroba (bacteriostatic, fungistatic, detergent) pencegah kerak & bau pesing.',
     sopPlacement:
       '1 unit untuk 1 pipa bilas luar kloset atau urinoir standar (yang dapat dibor/disambung ke feed pipe).',
-    powerOrRefillSpec: 'Mekanis tanpa baterai/listrik • Tangki 650 ml untuk 1.300x flushing',
+    powerOrRefillSpec: 'Sistem mekanis bilas otomatis • Tangki 650 ml untuk 1.300x flushing',
     recommendedRooms: ['TOILET'],
   },
   {
@@ -236,10 +236,10 @@ export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
     hierarchy: 'FLAGSHIP_PRODUCT',
     hierarchyLabel: 'Flagship Touchless',
     summaryInsight:
-      'Pengering tangan elektrik otomatis berkecepatan tinggi (Mini AK2822, Coffeemaker 1.350W, atau Dual-Jet Hands-In) menghilangkan sampah tisu di toilet.',
+      'Pengering tangan otomatis berkecepatan tinggi (Mini AK2822, Coffeemaker, atau Dual-Jet Hands-In) menghilangkan sampah tisu di toilet.',
     sopPlacement:
-      'Pasang di dinding jalur keluar area wastafel dekat titik instalasi stopkontak listrik 220V.',
-    powerOrRefillSpec: 'Listrik 220V (900W Mini / 1.350W Coffeemaker / 1.650–2.050W Dual-Jet)',
+      'Pasang di dinding jalur keluar area wastafel dengan ketinggian ergonomis yang mudah dijangkau pengguna.',
+    powerOrRefillSpec: 'Varian Mini AK2822 / Coffeemaker / Dual-Jet Hands-In • Pengeringan cepat tanpa sampah tisu',
     recommendedRooms: ['TOILET', 'WASHBASIN_WASTAFEL'],
   },
   {
@@ -362,10 +362,10 @@ export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
     hierarchy: 'SUPPORTING_NEW',
     hierarchyLabel: 'Smart Scenting',
     summaryInsight:
-      'Diffuser aroma nano-mist ultra-senyap & hemat listrik (1,5W / 0,0015 kWh) dengan jangkauan hingga 100 m³ (36 m²), ideal untuk ruang meeting & VIP.',
+      'Diffuser aroma nano-mist ultra-senyap (<30 dB) dengan jangkauan hingga 100 m³ (36 m²), ideal untuk ruang meeting & VIP.',
     sopPlacement:
       'Letakkan di atas meja credenza ruang meeting, ruang direksi, atau pasang di dinding dekat resepsionis kecil.',
-    powerOrRefillSpec: 'Daya ultra-hemat 0,0015 kWh (~Rp777/bln) • Botol 100 ml • Baterai 3x C / USB 5V',
+    powerOrRefillSpec: 'Botol 100 ml • Cakupan hingga 100 m³ • Operasi senyap <30 dB',
     recommendedRooms: ['MEETING_ROOM', 'OFFICE_WORKSPACE', 'WAITING_ROOM', 'LOBBY'],
   },
   {
@@ -382,7 +382,7 @@ export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
       'Mesin scent diffuser berdiri mandiri (free standing) aluminium anodized dengan jangkauan luas 3.000 m³ untuk atrium, lobi tinggi, atau hall.',
     sopPlacement:
       'Tempatkan berdiri di sudut strategis lantai lobi utama, atrium, atau hall tanpa membongkar plafon AC.',
-    powerOrRefillSpec: 'Daya 12W DC 12V • Kapasitas botol 500 ml / 1.000 ml • Cakupan 3.000 m³',
+    powerOrRefillSpec: 'Kapasitas botol 500 ml / 1.000 ml • Cakupan 3.000 m³',
     recommendedRooms: ['LOBBY', 'CORRIDOR_LIFT'],
   },
   {
@@ -399,7 +399,7 @@ export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
       'Mesin scent diffuser skala besar (5.000 m³) yang terhubung ke saluran ducting AC Sentral (HVAC/AHU) untuk menyebarkan aroma merata ke seluruh lantai/lobi.',
     sopPlacement:
       'Hubungkan selang injeksi nano-mist ke saluran ducting utama AC Sentral / ruang AHU lantai terkait.',
-    powerOrRefillSpec: 'Daya 0,0310 kWh (~Rp16.128/bln) • Kapasitas 1.000 ml • Cakupan 5.000 m³',
+    powerOrRefillSpec: 'Kapasitas 1.000 ml • Cakupan 5.000 m³ (koneksi ducting AC Sentral)',
     recommendedRooms: ['LOBBY', 'CORRIDOR_LIFT'],
   },
   {
@@ -416,7 +416,7 @@ export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
       'Saringan mangkuk urinoir pria berpewangi aktif 30 hari dengan fitur anti-splash (mengurangi percikan balik urine) & penahan kotoran/puntung rokok.',
     sopPlacement:
       'Letakkan langsung di dasar mangkuk setiap unit urinoir pada Toilet Pria (Men Room).',
-    powerOrRefillSpec: 'Aktif wangi hingga 30 hari • Tanpa daya listrik',
+    powerOrRefillSpec: 'Aktif wangi hingga 30 hari • Anti-splash',
     recommendedRooms: ['TOILET'],
   },
   {

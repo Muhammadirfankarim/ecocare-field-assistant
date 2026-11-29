@@ -142,7 +142,8 @@ export interface RoomDiagnosticParams {
   jumlahShower: number;
   // Lobby & Scenting Coverage
   kondisiScentingLobi: KondisiScentingLobi;
-  dayaListrikScent: DayaListrikScent;
+  /** @deprecated Legacy optional field kept for backward compatibility with older saved surveys. */
+  dayaListrikScent?: DayaListrikScent;
   pintuMasukLicinDebu: boolean;
   jumlahPintuMasuk: number;
   // Koridor, Lift & Ruangan Umum/Klinik/Meeting

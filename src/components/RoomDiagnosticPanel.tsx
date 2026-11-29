@@ -12,7 +12,6 @@ import {
   Wind,
 } from 'lucide-react';
 import {
-  DayaListrikScent,
   HariAktif,
   KondisiPipa,
   KondisiScentingLobi,
@@ -554,13 +553,13 @@ export default function RoomDiagnosticPanel({
               params.metodePengeringTangan === 'BOTH_EMD_EHD') && (
               <div className="p-2.5 rounded-xl bg-white border border-emerald-200 space-y-1.5">
                 <span className="text-[11px] font-bold text-emerald-950 block">
-                  Tipe Hand Dryer (Sesuai Daya &amp; Trafik):
+                  Tipe Hand Dryer (Sesuai Kapasitas &amp; Trafik):
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
                   {(
                     [
-                      ['JET_MINI_AK2822', 'Mini High-Speed AK2822 (900W)'],
-                      ['COFFEEMAKER', 'Coffeemaker ABS (1.350W Kantor)'],
+                      ['JET_MINI_AK2822', 'Mini High-Speed AK2822 (Hemat Ruang)'],
+                      ['COFFEEMAKER', 'Coffeemaker ABS (Kantor / Restoran)'],
                       ['HANDS_IN_DUAL', 'Dual-Jet Hands-In (Mall/Hotel/VIP)'],
                     ] as const
                   ).map(([val, lbl]) => (
@@ -707,10 +706,10 @@ export default function RoomDiagnosticPanel({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
               {(
                 [
-                  ['STANDALONE_300', 'Sedang s/d 300 m³ (D300)', 'Meja resepsionis / lobi kantor (0,0060 kWh).'],
+                  ['STANDALONE_300', 'Sedang s/d 300 m³ (D300)', 'Meja resepsionis / lobi ukuran sedang (hingga 300 m³).'],
                   ['FREESTANDING_3000', 'Besar s/d 3.000 m³ (S3000)', 'Standing mandiri tanpa bongkar plafon AC.'],
                   ['HVAC_5000', 'Atrium / HVAC 5.000 m³ (B5000)', 'Tersambung AC Sentral / AHU gedung.'],
-                  ['SMALL_100', 'Kecil s/d 100 m³ (A80)', 'Ultra-low power 0,0015 kWh (~Rp777/bln).'],
+                  ['SMALL_100', 'Kecil s/d 100 m³ (A80)', 'Meja resepsionis / area kecil (hingga 100 m³).'],
                   ['WATERBASE_EWB', 'Area Medis / Sensitif (EWB)', '100% berbahan air, bebas alkohol (RS/Klinik).'],
                   ['NONE', 'Tidak Perlu Scenting', 'Lewati pengharum di lokasi ini.'],
                 ] as const
@@ -739,33 +738,6 @@ export default function RoomDiagnosticPanel({
                 </label>
               ))}
             </div>
-
-            {params.kondisiScentingLobi === 'STANDALONE_300' && (
-              <div className="flex flex-wrap items-center gap-2 p-2 rounded-xl bg-white border border-slate-200">
-                <span className="text-[11px] font-bold text-slate-700">
-                  Preferensi Daya Listrik:
-                </span>
-                {(
-                  [
-                    ['AUTO', 'Standar (D300 ~Rp3.096/bln)'],
-                    ['LOW_POWER', 'Ultra Hemat Listrik (A80 ~Rp777/bln)'],
-                  ] as const
-                ).map(([val, lbl]) => (
-                  <button
-                    key={val}
-                    type="button"
-                    onClick={() => patch({ dayaListrikScent: val as DayaListrikScent })}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border ${
-                      params.dayaListrikScent === val
-                        ? 'bg-emerald-700 text-white border-emerald-800'
-                        : 'bg-slate-50 text-slate-700 border-slate-200'
-                    }`}
-                  >
-                    {lbl}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1089,7 +1061,7 @@ export default function RoomDiagnosticPanel({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
               {(
                 [
-                  ['SCENT_A80', 'Mini Scent A80 (Rapat/VIP)', 'Ultra-senyap nano mist <30dB, hemat listrik.'],
+                  ['SCENT_A80', 'Mini Scent A80 (Rapat/VIP)', 'Ultra-senyap nano mist <30dB untuk ruang rapat/VIP.'],
                   ['EMB_ESSENTIAL', 'Microburst EMB (Essential Oil)', 'Aromaterapi minyak esensial kompak di dinding.'],
                   ['EWB_WATERBASE', 'Waterbase EWB (Medis/Laktasi)', '100% air bebas alkohol & propelan, aman pernapasan.'],
                   ['LCD_SPRAY', 'LCD Spray (Ruangan Umum)', 'Aerosol bertimer otomatis sesuai jam kerja.'],
