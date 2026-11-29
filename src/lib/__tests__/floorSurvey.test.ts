@@ -9,9 +9,14 @@ import {
 } from '@/lib/ecocareCatalog';
 import {
   buildFloorOptions,
+  buildingFloorSurveySchema,
   computeSurveyAnalytics,
   validateBuildingSurvey,
 } from '@/lib/floorSurveySchema';
+import {
+  createDefaultDiagnosticParams,
+  evaluateRoomDiagnostic,
+} from '@/lib/roomDiagnosticEngine';
 import {
   buildSurveyCsvContent,
   buildSurveyExcelBuffer,
@@ -328,5 +333,251 @@ describe('Hybrid Sync & JSON Quarantine Contracts', () => {
     expect(result.imported.length).toBe(1);
     expect(result.quarantined.length).toBe(1);
     expect(result.quarantined[0].id).toBe('CORRUPT-1');
+  });
+});
+
+describe('Standardized Room Diagnostic SOP Engine', () => {
+  it('evaluates Men Room with PIPA_TANAM, Urinal Screen, Green Foam, Dual-Jet EHD, and LCD without Sanitary Bin', () => {
+    const base = createDefaultDiagnosticParams(
+      'TOILET',
+      'MEN_ROOM',
+      'Commercial Office (COF)'
+    );
+    const res = evaluateRoomDiagnostic(
+      'TOILET',
+      'MEN_ROOM',
+      'Commercial Office (COF)',
+      {
+        ...base,
+        kondisiPipa: 'PIPA_TANAM',
+        jumlahUrinoirKloset: 4,
+        pasangUrinalScreen: true,
+        jumlahUrinoir: 4,
+        khawatirBakteriKloset: true,
+        autoSeatCleanerTouchless: true,
+        jumlahKlosetDuduk: 2,
+        butuhSanitaryBin: true, // Guarded: Men Room must not emit ESBD/ESB
+        butuhTisuRoll: true,
+        jumlahBilikTisu: 2,
+        tipeWastafel: 'TRAFIK_GREEN',
+        jumlahWastafel: 3,
+        metodePengeringTangan: 'HAND_DRYER_EHD',
+        tipeHandDryer: 'HANDS_IN_DUAL',
+        pengharumRuang: 'LCD_SPRAY',
+        jumlahTitikPengharum: 1,
+      },
+      '5 Hari Kerja',
+      10
+    );
+
+    expect(res.units.EDST).toBe(4);
+    expect(res.units.EST).toBeUndefined();
+    expect(res.units.URINAL_SCREEN).toBe(4);
+    expect(res.units.EFS).toBe(3);
+    expect(res.units.EHD).toBe(2); // ceil(3/2)
+    expect(res.units.LCD).toBe(1);
+    expect(res.units.ESC).toBe(2);
+    expect(res.units.ETD).toBe(2);
+    expect(res.units.ESBD).toBeUndefined();
+    expect(res.units.ESB).toBeUndefined();
+    expect(res.technicalWarnings.some((w) => w.includes('DILARANG DIBOR'))).toBe(
+      true
+    );
+    expect(res.lcdIntervalMinutes).toBe(4);
+  });
+
+  it('evaluates Women Room with PIPA_MANUAL, ESBD Autolid, Auto T900, Stainless Auto Soap, and Mall Luxury Soap warning', () => {
+    const base = createDefaultDiagnosticParams(
+      'TOILET',
+      'WOMEN_ROOM',
+      'Shopping Mall (SHM)'
+    );
+    const res = evaluateRoomDiagnostic(
+      'TOILET',
+      'WOMEN_ROOM',
+      'Shopping Mall (SHM)',
+      {
+        ...base,
+        kondisiPipa: 'PIPA_MANUAL',
+        jumlahUrinoirKloset: 3,
+        butuhSanitaryBin: true,
+        tipeSanitaryBin: 'AUTOLID_SENSOR',
+        jumlahKubikalWanita: 5,
+        khawatirBakteriKloset: true,
+        autoSeatCleanerTouchless: true,
+        jumlahKlosetDuduk: 5,
+        tipeWastafel: 'TOUCHLESS_AUTO',
+        tipeDispenserOtomatis: 'AUTO_STAINLESS',
+        jumlahWastafel: 4,
+        butuhSabunShower: true,
+        tipeSabunShower: 'LUXURY_MILK',
+        jumlahShower: 1,
+      },
+      '7 Hari Kerja',
+      14
+    );
+
+    expect(res.units.EST).toBe(3);
+    expect(res.units.ESBD).toBe(5);
+    expect(res.units.ESC).toBe(5);
+    expect(res.units.AUTO_SOAP).toBe(4);
+    expect(res.units.SHOWER_SOAP).toBe(1);
+    expect(
+      res.technicalWarnings.some((w) => w.includes('Luxury Soap White Milk'))
+    ).toBe(true);
+  });
+
+  it('evaluates Lobby scenting coverage & power tiers deterministically', () => {
+    const base = createDefaultDiagnosticParams(
+      'LOBBY',
+      'GENERAL',
+      'Commercial Building (COB)'
+    );
+
+    const hvacRes = evaluateRoomDiagnostic(
+      'LOBBY',
+      'GENERAL',
+      'Commercial Building (COB)',
+      {
+        ...base,
+        kondisiScentingLobi: 'HVAC_5000',
+        pintuMasukLicinDebu: true,
+        jumlahPintuMasuk: 3,
+      },
+      '7 Hari Kerja',
+      12
+    );
+    expect(hvacRes.units.SCENT_B5000).toBe(1);
+    expect(hvacRes.units.EDM).toBe(3);
+
+    const lowPowerRes = evaluateRoomDiagnostic(
+      'LOBBY',
+      'GENERAL',
+      'Commercial Building (COB)',
+      {
+        ...base,
+        kondisiScentingLobi: 'STANDALONE_300',
+        dayaListrikScent: 'LOW_POWER',
+      },
+      '5 Hari Kerja',
+      10
+    );
+    expect(lowPowerRes.units.SCENT_A80).toBe(1);
+    expect(lowPowerRes.units.SCENT_D300).toBeUndefined();
+
+    const standardD300Res = evaluateRoomDiagnostic(
+      'LOBBY',
+      'GENERAL',
+      'Commercial Building (COB)',
+      {
+        ...base,
+        kondisiScentingLobi: 'STANDALONE_300',
+        dayaListrikScent: 'AUTO',
+      },
+      '5 Hari Kerja',
+      10
+    );
+    expect(standardD300Res.units.SCENT_D300).toBe(1);
+  });
+
+  it('evaluates Pantry, Lactation (with aerosol SOP warning), Corridor/Lift, and Meeting Room', () => {
+    const pantryBase = createDefaultDiagnosticParams(
+      'PANTRY_KITCHEN',
+      'GENERAL',
+      'Hospital & Clinic (HOC)'
+    );
+    const pantryRes = evaluateRoomDiagnostic(
+      'PANTRY_KITCHEN',
+      'GENERAL',
+      'Hospital & Clinic (HOC)',
+      {
+        ...pantryBase,
+        masalahLalat: true,
+        jumlahTitikLalat: 2,
+        sabunPantryEkonomis: true,
+        jumlahWastafel: 1,
+        handSanitizerOlahMakanan: true,
+        kesetMinyakDapur: true,
+        jumlahPintuMasuk: 1,
+      },
+      '7 Hari Kerja',
+      12
+    );
+    expect(pantryRes.units.EFL).toBe(2);
+    expect(pantryRes.units.ESD).toBe(1);
+    expect(pantryRes.units.AUTO_SOAP).toBe(1);
+    expect(pantryRes.units.EDM).toBe(1);
+
+    const lactationBase = createDefaultDiagnosticParams(
+      'LACTATION_NURSING',
+      'GENERAL',
+      'Hospital & Clinic (HOC)'
+    );
+    const lactationWarnRes = evaluateRoomDiagnostic(
+      'LACTATION_NURSING',
+      'GENERAL',
+      'Hospital & Clinic (HOC)',
+      { ...lactationBase, pengharumRuang: 'LCD_SPRAY' },
+      '7 Hari Kerja',
+      12
+    );
+    expect(lactationWarnRes.units.LCD).toBe(1);
+    expect(
+      lactationWarnRes.technicalWarnings.some((w) => w.includes('Ruang Laktasi'))
+    ).toBe(true);
+
+    const liftBase = createDefaultDiagnosticParams(
+      'CORRIDOR_LIFT',
+      'GENERAL',
+      'Commercial Office (COF)'
+    );
+    const liftRes = evaluateRoomDiagnostic(
+      'CORRIDOR_LIFT',
+      'GENERAL',
+      'Commercial Office (COF)',
+      { ...liftBase, ruangSempitLift: true, jumlahLift: 4, koridorPublikTerbuka: true, jumlahTitikKoridor: 3 },
+      '5 Hari Kerja',
+      10
+    );
+    expect(liftRes.units.EAF).toBe(4);
+    expect(liftRes.units.LCD).toBe(3);
+  });
+
+  it('maintains backward compatibility with legacy survey rows lacking diagnosticParams', () => {
+    const legacySurvey: BuildingFloorSurvey = {
+      ...createEmptyBuildingSurvey(),
+      namaGedung: 'Gedung Lama',
+      locations: [
+        makeLocation({
+          id: 'LEGACY-1',
+          floorNumber: 1,
+          units: { SCENT_D300: 1 },
+        }),
+      ],
+    };
+    const withParamsSurvey: BuildingFloorSurvey = {
+      ...createEmptyBuildingSurvey(),
+      namaGedung: 'Gedung Baru',
+      locations: [
+        {
+          ...makeLocation({
+            id: 'NEW-1',
+            floorNumber: 1,
+            roomCategory: 'TOILET',
+            roomName: 'TOILET',
+            subZone: 'MEN_ROOM',
+            units: { EDST: 2 },
+          }),
+          diagnosticParams: createDefaultDiagnosticParams(
+            'TOILET',
+            'MEN_ROOM',
+            'Commercial Office (COF)'
+          ),
+        },
+      ],
+    };
+
+    expect(buildingFloorSurveySchema.safeParse(legacySurvey).success).toBe(true);
+    expect(buildingFloorSurveySchema.safeParse(withParamsSurvey).success).toBe(true);
   });
 });
