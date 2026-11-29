@@ -9,13 +9,14 @@ Aplikasi asisten survei lapangan (**Survey of Premises**) berbasis **Lantai & Ru
 1. **Pendataan Berbasis Lantai (Floor-Based Survey)**:
    - Input **Nama Gedung** & **Jumlah Lantai** (`1–200`), lalu otomatis muncul dropdown lantai `1..N` beserta status keterisian tiap lantai.
    - Mendukung survei parsial gedung tinggi (misal hanya mengisi `Lantai 1`, `Lantai 24`, dan `Lantai 26`) serta fitur **Salin dari Lantai Lain**.
-2. **Detail Ruangan & Pemecahan SOP Toilet**:
+2. **Detail Ruangan, Parameter Diagnostik SOP & Pemecahan Zona Toilet**:
    - Ruangan dapat dinamai hingga detail spesifik (misal `RUANG MEETING - RUANG MAWAR`, `RUANG KONSULTASI - I`).
    - Toilet mendukung pemecahan zona SOP: **Men Room**, **Women Room**, **Toilet Disabilitas**, **Toilet Unisex**, **Toilet VIP**, dan **Area Wastafel** (termasuk tombol **Pecah Zona**).
-   - Dilengkapi **23 Katalog Unit EcoCare** (`SCENT AIR D300`, `LCD`, `ESD`, `ETD`, `EMD`, `EST`, `EDST`, `ESBD`, `ESB`, `ESC`, `EFS`, `AUTO SOAP`, `EHD`, `EAF`, `EWB`, `EMB`, `EHS`, `EDM`, `EFL`, `SCENT A80`, `SCENT S3000`, `SCENT B5000`, `URINAL SCREEN`) + tombol **Isi Saran SOP**.
+   - Setiap ruangan dilengkapi wizard **Parameter SOP** standar EcoCare (kondisi pipa `EST` vs `EDST` + peringatan marmer/tanpa bor, tipe sabun wastafel `ESD` / `EFS` / `Auto Soap`, pengering tangan `EMD` vs `EHD`, sanitary bin `ESBD` vs `ESB`, coverage scenting `100–5.000 m³`, lalat pantry `EFL`, serta shower soap 2-in-1) sehingga pemilihan unit dilakukan **sesuai standar, bukan asumsi**.
+   - Dilengkapi **24 Katalog Unit EcoCare** (`SCENT AIR D300`, `LCD`, `ESD`, `ETD`, `EMD`, `EST`, `EDST`, `ESBD`, `ESB`, `ESC`, `EFS`, `AUTO SOAP`, `EHD`, `EAF`, `EWB`, `EMB`, `EHS`, `EDM`, `EFL`, `SCENT A80`, `SCENT S3000`, `SCENT B5000`, `URINAL SCREEN`, `SHOWER SOAP`).
 3. **Tabel Interaktif, Insight Unit & Grafik Analitik**:
    - Tabel web interaktif bergaya **SURVEY OF PREMISES** dengan edit angka langsung di sel, filter lantai, pencarian lokasi, dan kolom `KET`.
-   - Kartu **Penjelasan & Insight Unit** + **Kamus Lengkap 23 Unit EcoCare** di bawah tabel.
+   - Kartu **Penjelasan & Insight Unit** + **Kamus Lengkap 24 Unit EcoCare** di bawah tabel.
    - **4 KPI Cards & 3 Grafik (Recharts)**: Distribusi Unit per Lantai (Stacked Bar), Peringkat Kebutuhan per Jenis Unit, dan Donut Komposisi (Kategori Produk / Tipe Ruangan).
 4. **Export Excel (`.xlsx`) & CSV (`.csv`) Siap Pakai**:
    - **Sheet 1 (`SURVEY OF PREMISES`)**: Format tabel hijau EcoCare lengkap dengan formula `=SUM(...)`, baris buffer edit manual, baris `TOTAL`, dan blok ringkasan bawah (`=+D...`) beserta penjelasan tiap unit.

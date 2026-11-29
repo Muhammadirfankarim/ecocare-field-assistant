@@ -14,14 +14,16 @@
   ├── src/app/page.tsx                     (3-Tab Workspace + Hydration-Safe Draft Autosave + Realtime Sync)
   ├── src/components/HyCareOpeningIntro.tsx (3D Cinema Gate & Audio Intro)
   ├── src/components/FloorSurveyBuilder.tsx (Floor Dropdown 1..N, Toilet SOP Sub-Zones, Specific Room Input)
+  ├── src/components/RoomDiagnosticPanel.tsx(Per-Room Standardized EcoCare SOP Diagnostic Parameter Wizard)
   ├── src/components/SurveyPremisesTable.tsx(Interactive Matrix Table matching Survey of Premises Excel)
-  ├── src/components/UnitInsightLegend.tsx  (Unit Function/SOP Legend + 23-Unit EcoCare Dictionary)
+  ├── src/components/UnitInsightLegend.tsx  (Unit Function/SOP Legend + 24-Unit EcoCare Dictionary)
   └── src/components/SurveyAnalyticsCharts.tsx (4 KPI Cards + Stacked Bar / Horizontal Rank / Donut Charts)
           │
           ▼
 [Domain Contracts, Catalog & Export Engine]
-  ├── src/types/floorSurvey.ts             (Strict Domain Types)
-  ├── src/lib/ecocareCatalog.ts            (23 Official EcoCare Units + Room SOP Recommendations)
+  ├── src/types/floorSurvey.ts             (Strict Domain Types & Diagnostic Parameter Contracts)
+  ├── src/lib/ecocareCatalog.ts            (24 Official EcoCare Units + Room SOP Recommendations)
+  ├── src/lib/roomDiagnosticEngine.ts      (Deterministic Per-Room SOP Rule Engine & Technical Warnings)
   ├── src/lib/floorSurveySchema.ts         (Zod Schemas, Reconciliation Invariants, Floor Aggregator)
   └── src/lib/exportSurvey.ts              (Dynamic ExcelJS 3-Sheet .xlsx + BOM/Injection-Safe CSV + WA Text)
           │
