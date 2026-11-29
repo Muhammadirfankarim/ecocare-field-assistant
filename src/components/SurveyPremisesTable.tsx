@@ -78,7 +78,7 @@ export default function SurveyPremisesTable({
     const floorUnits = analytics.activeUnits.filter((unit) =>
       filteredRows.some((loc) => (loc.units[unit.id] || 0) > 0)
     );
-    return floorUnits.length > 0 ? floorUnits : analytics.activeUnits;
+    return floorUnits;
   }, [analytics.activeUnits, floorFilter, filteredRows]);
 
   const filteredColumnTotals = useMemo(() => {

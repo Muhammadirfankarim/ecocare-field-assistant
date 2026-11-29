@@ -204,7 +204,7 @@ export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
     summaryInsight:
       'Dispenser sabun cuci tangan berbentuk busa instan lembut (SP830), menghemat pemakaian sabun dan air bilasan wastafel hingga 35% tanpa residu kerak.',
     sopPlacement:
-      'Pasang di dinding atas meja wastafel toilet perkantoran, green building, dan fasilitas edukasi.',
+      'Pasang di dinding atas meja wastafel toilet perkantoran dan fasilitas umum/edukasi.',
     powerOrRefillSpec: 'Tangki 1.000 ml • Dosis terukur 0,5 ml/tekan • Hemat air 35%',
     recommendedRooms: ['TOILET', 'WASHBASIN_WASTAFEL', 'OFFICE_WORKSPACE'],
   },

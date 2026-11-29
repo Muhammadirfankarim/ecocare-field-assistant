@@ -27,17 +27,6 @@ function isHealthcareSegment(segmen: SegmenGedung): boolean {
   );
 }
 
-function isHighTrafficSegment(segmen: SegmenGedung): boolean {
-  return (
-    segmen === 'Shopping Mall (SHM)' ||
-    segmen === 'Hotel, Motel, Inn (HMI)' ||
-    segmen === 'Restaurant & Entertainment (REN)' ||
-    segmen === 'Hospitality & Lifestyle' ||
-    segmen === 'Manufacture & Industrial (MAI)' ||
-    segmen === 'Industrial & Institutional'
-  );
-}
-
 function isLuxuryOrMallSegment(segmen: SegmenGedung): boolean {
   return (
     segmen === 'Shopping Mall (SHM)' ||
@@ -55,22 +44,17 @@ function isIndustrialSegment(segmen: SegmenGedung): boolean {
 }
 
 /**
- * Menghasilkan parameter awal yang bersih & sesuai standar segmen + tipe ruangan/sub-zona.
+ * Menghasilkan parameter awal dalam kondisi kosong/netral (tidak mengasumsikan atau
+ * memaksa unit sebelum sales memilih kondisi lapangan). Sub-varian & angka awal tetap
+ * disiapkan per segmen agar begitu kondisi dicentang/dipilih, stepper siap di angka 1.
  */
 export function createDefaultDiagnosticParams(
-  roomCategory: RoomCategory,
-  subZone: ToiletSubZone,
+  _roomCategory: RoomCategory,
+  _subZone: ToiletSubZone,
   segmen: SegmenGedung
 ): RoomDiagnosticParams {
   const isHealth = isHealthcareSegment(segmen);
-  const isHighTraffic = isHighTrafficSegment(segmen);
   const isIndus = isIndustrialSegment(segmen);
-
-  const defaultWastafelType: TipeWastafel = isHealth
-    ? 'TOUCHLESS_AUTO'
-    : isHighTraffic
-    ? 'TRAFIK_PADAT'
-    : 'TRAFIK_GREEN';
 
   const defaultAutoSoap: TipeDispenserOtomatis = isHealth
     ? 'AUTO_STAINLESS'
@@ -88,102 +72,46 @@ export function createDefaultDiagnosticParams(
     ? 'COFFEEMAKER'
     : 'JET_MINI_AK2822';
 
-  const defaultPengharumRuang: PengharumRuang =
-    roomCategory === 'LACTATION_NURSING' ||
-    (roomCategory === 'CONSULTATION_CLINIC' && isHealth)
-      ? 'EWB_WATERBASE'
-      : roomCategory === 'MEETING_ROOM'
-      ? 'SCENT_A80'
-      : roomCategory === 'WORSHIP_MUSHOLLA' || roomCategory === 'OFFICE_WORKSPACE'
-      ? 'LCD_SPRAY'
-      : 'LCD_SPRAY';
-
-  const base: RoomDiagnosticParams = {
-    kondisiPipa: isIndus ? 'PIPA_MANUAL' : 'PIPA_TANAM',
-    jumlahUrinoirKloset: 2,
-    pasangUrinalScreen: subZone === 'MEN_ROOM' || subZone === 'UNISEX_ROOM',
-    jumlahUrinoir: 2,
-    khawatirBakteriKloset: subZone !== 'WASTAFEL_AREA',
-    autoSeatCleanerTouchless:
-      isHealth || segmen === 'Commercial Office (COF)' || segmen === 'Bank & Finance (BAF)',
-    jumlahKlosetDuduk: 2,
-    butuhSanitaryBin:
-      subZone === 'WOMEN_ROOM' ||
-      subZone === 'DISABILITY_ROOM' ||
-      subZone === 'UNISEX_ROOM' ||
-      subZone === 'VIP_TOILET' ||
-      subZone === 'GENERAL',
+  return {
+    kondisiPipa: 'NONE',
+    jumlahUrinoirKloset: 1,
+    pasangUrinalScreen: false,
+    jumlahUrinoir: 1,
+    khawatirBakteriKloset: false,
+    autoSeatCleanerTouchless: false,
+    jumlahKlosetDuduk: 1,
+    butuhSanitaryBin: false,
     tipeSanitaryBin: isIndus ? 'MANUAL_PEDAL' : 'AUTOLID_SENSOR',
-    jumlahKubikalWanita: subZone === 'DISABILITY_ROOM' ? 1 : 2,
-    butuhTisuRoll: subZone !== 'WASTAFEL_AREA',
-    jumlahBilikTisu: subZone === 'DISABILITY_ROOM' ? 1 : 2,
-    tipeWastafel: defaultWastafelType,
+    jumlahKubikalWanita: 1,
+    butuhTisuRoll: false,
+    jumlahBilikTisu: 1,
+    tipeWastafel: 'NONE',
     tipeDispenserOtomatis: defaultAutoSoap,
-    jumlahWastafel: subZone === 'DISABILITY_ROOM' ? 1 : 2,
-    metodePengeringTangan: isHighTraffic ? 'HAND_DRYER_EHD' : 'MULTIFOLD_EMD',
+    jumlahWastafel: 1,
+    metodePengeringTangan: 'NONE',
     tipeHandDryer: defaultHandDryer,
     butuhSabunShower: false,
-    tipeSabunShower: segmen === 'Recreation / Health Club (RHC)' ? 'SABUN_3IN1' : 'LUXURY_MILK',
+    tipeSabunShower:
+      segmen === 'Recreation / Health Club (RHC)' ? 'SABUN_3IN1' : 'LUXURY_MILK',
     jumlahShower: 1,
-    kondisiScentingLobi:
-      roomCategory === 'WAITING_ROOM' && isHealth
-        ? 'WATERBASE_EWB'
-        : isLuxuryOrMallSegment(segmen) && roomCategory === 'LOBBY'
-        ? 'FREESTANDING_3000'
-        : 'STANDALONE_300',
-    pintuMasukLicinDebu: roomCategory === 'LOBBY',
-    jumlahPintuMasuk: roomCategory === 'LOBBY' ? 2 : 1,
-    pengharumRuang: defaultPengharumRuang,
+    kondisiScentingLobi: 'NONE',
+    pintuMasukLicinDebu: false,
+    jumlahPintuMasuk: 1,
+    pengharumRuang: 'NONE',
     jumlahTitikPengharum: 1,
-    ruangSempitLift: roomCategory === 'CORRIDOR_LIFT',
-    jumlahLift: 2,
-    koridorPublikTerbuka: roomCategory === 'CORRIDOR_LIFT',
-    jumlahTitikKoridor: 2,
-    butuhKesetPintu: roomCategory === 'MEETING_ROOM' || roomCategory === 'WORSHIP_MUSHOLLA',
-    masalahLalat: roomCategory === 'PANTRY_KITCHEN',
+    ruangSempitLift: false,
+    jumlahLift: 1,
+    koridorPublikTerbuka: false,
+    jumlahTitikKoridor: 1,
+    butuhKesetPintu: false,
+    masalahLalat: false,
     jumlahTitikLalat: 1,
-    sabunPantryEkonomis: roomCategory === 'PANTRY_KITCHEN',
-    kesetMinyakDapur: roomCategory === 'PANTRY_KITCHEN',
-    handSanitizerOlahMakanan: roomCategory === 'PANTRY_KITCHEN' && isHealth,
-    butuhHandSanitizer:
-      roomCategory === 'LOBBY' ||
-      roomCategory === 'WAITING_ROOM' ||
-      roomCategory === 'CONSULTATION_CLINIC' ||
-      roomCategory === 'MEETING_ROOM' ||
-      roomCategory === 'CORRIDOR_LIFT',
+    sabunPantryEkonomis: false,
+    kesetMinyakDapur: false,
+    handSanitizerOlahMakanan: false,
+    butuhHandSanitizer: false,
     jumlahHandSanitizer: 1,
   };
-
-  if (roomCategory === 'TOILET' && subZone === 'WASTAFEL_AREA') {
-    base.kondisiPipa = 'NONE';
-    base.pasangUrinalScreen = false;
-    base.khawatirBakteriKloset = false;
-    base.butuhSanitaryBin = false;
-    base.butuhTisuRoll = false;
-    base.pengharumRuang = 'NONE';
-  } else if (roomCategory === 'TOILET' && subZone === 'DISABILITY_ROOM') {
-    base.jumlahUrinoirKloset = 1;
-    base.jumlahKlosetDuduk = 1;
-    base.jumlahKubikalWanita = 1;
-    base.jumlahBilikTisu = 1;
-    base.jumlahWastafel = 1;
-    base.pasangUrinalScreen = false;
-  } else if (roomCategory === 'TOILET' && subZone === 'MEN_ROOM') {
-    base.butuhSanitaryBin = false;
-  } else if (roomCategory === 'TOILET' && subZone === 'WOMEN_ROOM') {
-    base.pasangUrinalScreen = false;
-  } else if (roomCategory === 'WASHBASIN_WASTAFEL') {
-    base.kondisiPipa = 'NONE';
-    base.pasangUrinalScreen = false;
-    base.khawatirBakteriKloset = false;
-    base.butuhSanitaryBin = false;
-    base.butuhTisuRoll = false;
-    base.pengharumRuang = 'NONE';
-    base.jumlahWastafel = 1;
-    base.metodePengeringTangan = 'MULTIFOLD_EMD';
-  }
-
-  return base;
 }
 
 function getAutoSoapVariantLabel(tipe: TipeDispenserOtomatis): string {
@@ -403,7 +331,7 @@ export function evaluateRoomDiagnostic(
           qty,
           variantLabel: 'EFS-SP830 Foam Soap Hemat Air 35%',
           rationale:
-            'Sabun busa instan menghemat air bilasan & sabun hingga 35%, mendukung Green Building.',
+            'Sabun busa instan menghemat air bilasan & sabun hingga 35%.',
         });
       } else if (params.tipeWastafel === 'TOUCHLESS_AUTO') {
         const variant = getAutoSoapVariantLabel(params.tipeDispenserOtomatis);
