@@ -10,8 +10,6 @@ import {
   Building2,
   CheckCircle2,
   Clock,
-  Cloud,
-  CloudOff,
   Compass,
   Download,
   ExternalLink,
@@ -21,13 +19,11 @@ import {
   Loader2,
   MapPin,
   Plus,
-  RefreshCw,
   RotateCcw,
   Save,
   Search,
   Sparkles,
   Trash2,
-  Upload,
   X,
 } from 'lucide-react';
 import {
@@ -48,18 +44,14 @@ import {
 import {
   clearActiveDraft,
   deleteSurveyRecord,
-  exportSurveysJsonBackup,
-  importSurveysJsonBackup,
   INTRO_SESSION_KEY,
   loadActiveDraft,
   loadLocalSurveys,
   saveActiveDraft,
-  saveLocalSurveys,
   subscribeToCloudSurveys,
   syncSurveysWithCloud,
   upsertSurveyRecord,
 } from '@/lib/surveySyncStore';
-import { isSupabaseConfigured } from '@/lib/supabaseClient';
 import {
   buildWhatsappSurveySummary,
   downloadSurveyCsv,
@@ -79,9 +71,26 @@ import UnitInsightLegend from '@/components/UnitInsightLegend';
 import SurveyAnalyticsCharts from '@/components/SurveyAnalyticsCharts';
 
 type ActiveTab = 'survey' | 'table_charts' | 'saved';
-type CloudStatus = 'CLOUD_SYNCED' | 'SYNCING' | 'LOCAL_ONLY' | 'SYNC_ERROR';
 
 const QUICK_FLOOR_COUNTS = [1, 5, 10, 20, 40];
+
+function getSurveyContentSignature(s: BuildingFloorSurvey): string {
+  return JSON.stringify({
+    id: s.id,
+    namaGedung: s.namaGedung.trim(),
+    alamatLokasi: s.alamatLokasi,
+    picNama: s.picNama,
+    salesName: s.salesName,
+    surveyType: s.surveyType,
+    segmen: s.segmen,
+    hariAktif: s.hariAktif,
+    jamOperasional: s.jamOperasional,
+    totalFloors: s.totalFloors,
+    includeSpecialFloors: s.includeSpecialFloors,
+    locations: s.locations,
+    catatanUmum: s.catatanUmum,
+  });
+}
 
 export default function HyCareFloorSurveyPage() {
   const [showOpeningIntro, setShowOpeningIntro] = useState<boolean>(true);
@@ -96,10 +105,7 @@ export default function HyCareFloorSurveyPage() {
   const [savedSurveys, setSavedSurveys] = useState<BuildingFloorSurvey[]>([]);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
-  const [cloudStatus, setCloudStatus] = useState<CloudStatus>(() =>
-    isSupabaseConfigured() ? 'SYNCING' : 'LOCAL_ONLY'
-  );
-  const [lastSyncNote, setLastSyncNote] = useState<string>('');
+  const [isAutoSaving, setIsAutoSaving] = useState<boolean>(false);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [toast, setToast] = useState<{
     type: 'success' | 'info' | 'warning';
@@ -126,10 +132,11 @@ export default function HyCareFloorSurveyPage() {
     activeFormat: 'FULL_WITH_GPS' | 'STREET_ONLY' | 'COORDS_ONLY';
   } | null>(null);
 
-  // CRITICAL HYDRATION GUARD: cegah autosave menimpa localStorage sebelum draft dimuat saat mount
+  // CRITICAL HYDRATION GUARD: cegah autosave menimpa penyimpanan lokal sebelum draft dimuat saat mount
   const hasHydratedDraftRef = useRef<boolean>(false);
   const surveyRef = useRef<BuildingFloorSurvey>(survey);
-  const jsonFileInputRef = useRef<HTMLInputElement | null>(null);
+  const lastAutoSyncedSigRef = useRef<string>('');
+  const autoSyncTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     surveyRef.current = survey;
@@ -145,29 +152,12 @@ export default function HyCareFloorSurveyPage() {
     []
   );
 
-  const performCloudSync = useCallback(async () => {
-    if (!isSupabaseConfigured()) {
-      setCloudStatus('LOCAL_ONLY');
-      return;
-    }
-    setCloudStatus('SYNCING');
+  const performBackgroundSync = useCallback(async () => {
     const report = await syncSurveysWithCloud();
     setSavedSurveys(report.surveys);
-
-    if (report.mode === 'CLOUD_SYNCED') {
-      setCloudStatus('CLOUD_SYNCED');
-      setLastSyncNote(
-        `Tersinkron ${new Date(report.syncedAtUtc).toLocaleTimeString('id-ID')}`
-      );
-    } else if (report.mode === 'LOCAL_ONLY') {
-      setCloudStatus('LOCAL_ONLY');
-    } else {
-      setCloudStatus('SYNC_ERROR');
-      setLastSyncNote(report.errorMessage || 'Offline');
-    }
   }, []);
 
-  // Inisialisasi mount: restore intro session, restore draft lokal & saved surveys, lalu sync ke Supabase
+  // Inisialisasi mount: restore intro session, restore draft lokal & daftar tersimpan, lalu sinkron otomatis di latar belakang
   useEffect(() => {
     initializeNativeApp();
 
@@ -183,11 +173,14 @@ export default function HyCareFloorSurveyPage() {
 
     const restoredDraft = loadActiveDraft();
     if (restoredDraft) {
+      lastAutoSyncedSigRef.current = getSurveyContentSignature(restoredDraft);
       setSurvey(restoredDraft);
       setDraftSavedAt(restoredDraft.updatedAtUtc);
       if (restoredDraft.locations.length > 0) {
         setSelectedFloorKey(restoredDraft.locations[0].floorKey);
       }
+    } else {
+      lastAutoSyncedSigRef.current = getSurveyContentSignature(surveyRef.current);
     }
 
     const localList = loadLocalSurveys();
@@ -196,8 +189,8 @@ export default function HyCareFloorSurveyPage() {
     // Buka gerbang autosave SETELAH restore selesai
     hasHydratedDraftRef.current = true;
 
-    // Sinkronisasi cloud di background
-    void performCloudSync();
+    // Sinkronisasi otomatis di background tanpa tombol
+    void performBackgroundSync();
 
     // Flush draft saat tab/browser akan ditutup atau di-refresh
     const handleBeforeUnload = () => {
@@ -208,32 +201,76 @@ export default function HyCareFloorSurveyPage() {
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
+      if (autoSyncTimerRef.current !== null) {
+        window.clearTimeout(autoSyncTimerRef.current);
+        autoSyncTimerRef.current = null;
+      }
     };
-  }, [performCloudSync]);
+  }, [performBackgroundSync]);
 
-  // Autosave ke LocalStorage setiap kali draft berubah (hanya setelah hidrasi selesai!)
+  // Auto-save instan setiap kali draft berubah + auto-sync tersimpan otomatis ke database (hanya setelah hidrasi selesai)
   useEffect(() => {
     if (!hasHydratedDraftRef.current) return;
     saveActiveDraft(survey);
     setDraftSavedAt(survey.updatedAtUtc);
+
+    if (validateBuildingSurvey(survey).length > 0) return;
+
+    const sig = getSurveyContentSignature(survey);
+    if (sig === lastAutoSyncedSigRef.current) return;
+
+    if (autoSyncTimerRef.current !== null) {
+      window.clearTimeout(autoSyncTimerRef.current);
+    }
+
+    // Optimistically reflect edits in savedSurveys list immediately
+    setSavedSurveys((prev) =>
+      [survey, ...prev.filter((item) => item.id !== survey.id)].sort((a, b) =>
+        b.updatedAtUtc.localeCompare(a.updatedAtUtc)
+      )
+    );
+
+    const snapshot = survey;
+    autoSyncTimerRef.current = window.setTimeout(() => {
+      autoSyncTimerRef.current = null;
+      lastAutoSyncedSigRef.current = sig;
+      setIsAutoSaving(true);
+      void upsertSurveyRecord(snapshot, { preserveUpdatedAt: true })
+        .then((res) => {
+          setSavedSurveys(res.allSurveys);
+        })
+        .catch((err) => {
+          console.warn('[Hycare Auto-Save] Gagal menyinkronkan perubahan latar:', err);
+        })
+        .finally(() => {
+          setIsAutoSaving(false);
+        });
+    }, 900);
   }, [survey]);
 
-  // Realtime cross-device sync & auto-sync saat koneksi online kembali
+  // Realtime cross-device sync & auto-sync saat koneksi online kembali atau tab kembali aktif
   useEffect(() => {
     const unsubscribeRealtime = subscribeToCloudSurveys(() => {
-      void performCloudSync();
+      void performBackgroundSync();
     });
 
     const handleOnline = () => {
-      void performCloudSync();
+      void performBackgroundSync();
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void performBackgroundSync();
+      }
     };
     window.addEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       unsubscribeRealtime();
       window.removeEventListener('online', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [performCloudSync]);
+  }, [performBackgroundSync]);
 
   const analytics = useMemo(() => computeSurveyAnalytics(survey), [survey]);
 
@@ -348,31 +385,23 @@ export default function HyCareFloorSurveyPage() {
       return;
     }
 
+    if (autoSyncTimerRef.current !== null) {
+      window.clearTimeout(autoSyncTimerRef.current);
+      autoSyncTimerRef.current = null;
+    }
+
     setIsSaving(true);
     try {
       const res = await upsertSurveyRecord(survey);
+      lastAutoSyncedSigRef.current = getSurveyContentSignature(res.savedRecord);
       setSurvey(res.savedRecord);
       setSavedSurveys(res.allSurveys);
       saveActiveDraft(res.savedRecord);
 
-      if (res.cloudSynced) {
-        setCloudStatus('CLOUD_SYNCED');
-        setLastSyncNote(
-          `Tersinkron ${new Date().toLocaleTimeString('id-ID')}`
-        );
-        showToastMessage(
-          `Survei "${res.savedRecord.namaGedung}" tersimpan di browser & tersinkron ke Cloud (siap dibuka di laptop lain).`,
-          'success'
-        );
-      } else {
-        setCloudStatus(isSupabaseConfigured() ? 'SYNC_ERROR' : 'LOCAL_ONLY');
-        showToastMessage(
-          `Survei "${res.savedRecord.namaGedung}" tersimpan aman di LocalStorage browser.${
-            res.errorMessage ? ` (${res.errorMessage})` : ''
-          }`,
-          'info'
-        );
-      }
+      showToastMessage(
+        `Survei "${res.savedRecord.namaGedung}" berhasil disimpan.`,
+        'success'
+      );
       await triggerHaptic('success');
     } finally {
       setIsSaving(false);
@@ -380,8 +409,13 @@ export default function HyCareFloorSurveyPage() {
   };
 
   const handleNewBlankSurvey = () => {
+    if (autoSyncTimerRef.current !== null) {
+      window.clearTimeout(autoSyncTimerRef.current);
+      autoSyncTimerRef.current = null;
+    }
     clearActiveDraft();
     const fresh = createEmptyBuildingSurvey();
+    lastAutoSyncedSigRef.current = getSurveyContentSignature(fresh);
     setSurvey(fresh);
     setSelectedFloorKey('F1');
     setSelectedUnitId(null);
@@ -391,6 +425,11 @@ export default function HyCareFloorSurveyPage() {
   };
 
   const handleLoadSavedSurvey = (record: BuildingFloorSurvey) => {
+    if (autoSyncTimerRef.current !== null) {
+      window.clearTimeout(autoSyncTimerRef.current);
+      autoSyncTimerRef.current = null;
+    }
+    lastAutoSyncedSigRef.current = getSurveyContentSignature(record);
     setSurvey(record);
     setSelectedFloorKey(record.locations[0]?.floorKey || 'F1');
     setSelectedUnitId(null);
@@ -400,12 +439,22 @@ export default function HyCareFloorSurveyPage() {
   };
 
   const handleDeleteSavedSurvey = async (record: BuildingFloorSurvey) => {
+    if (surveyRef.current.id === record.id) {
+      if (autoSyncTimerRef.current !== null) {
+        window.clearTimeout(autoSyncTimerRef.current);
+        autoSyncTimerRef.current = null;
+      }
+      clearActiveDraft();
+      const fresh = createEmptyBuildingSurvey();
+      lastAutoSyncedSigRef.current = getSurveyContentSignature(fresh);
+      setSurvey(fresh);
+      setSelectedFloorKey('F1');
+      setSelectedUnitId(null);
+      setValidationErrors([]);
+    }
     const res = await deleteSurveyRecord(record.id);
     setSavedSurveys(res.allSurveys);
-    showToastMessage(
-      `Survei "${record.namaGedung}" telah dihapus${res.cloudDeleted ? ' dari browser & Cloud' : ' dari browser'}.`,
-      'info'
-    );
+    showToastMessage(`Survei "${record.namaGedung}" telah dihapus.`, 'info');
   };
 
   const handleExportExcelFor = async (target: BuildingFloorSurvey) => {
@@ -483,69 +532,6 @@ export default function HyCareFloorSurveyPage() {
         loc.id === locId ? { ...loc, notes, updatedAtUtc: now } : loc
       ),
     }));
-  };
-
-  const handleDownloadJsonBackup = () => {
-    const content = exportSurveysJsonBackup(savedSurveys);
-    const blob = new Blob([content], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `HYCARE_SURVEY_BACKUP_${new Date()
-      .toISOString()
-      .slice(0, 10)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    showToastMessage('File backup JSON berhasil diunduh.', 'success');
-  };
-
-  const handleImportJsonBackup = async (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const res = importSurveysJsonBackup(text);
-      if (res.imported.length === 0) {
-        showToastMessage(
-          `Tidak ada data valid yang dapat diimpor (${res.quarantined.length} baris ditolak).`,
-          'warning'
-        );
-        return;
-      }
-
-      const byId = new Map<string, BuildingFloorSurvey>();
-      for (const existing of savedSurveys) byId.set(existing.id, existing);
-      for (const imp of res.imported) byId.set(imp.id, imp);
-
-      const merged = Array.from(byId.values()).sort((a, b) =>
-        b.updatedAtUtc.localeCompare(a.updatedAtUtc)
-      );
-      saveLocalSurveys(merged);
-      setSavedSurveys(merged);
-
-      // Push imported ke cloud jika tersedia
-      await performCloudSync();
-
-      showToastMessage(
-        `Berhasil mengimpor ${res.imported.length} survei${
-          res.quarantined.length > 0
-            ? ` (${res.quarantined.length} baris tidak valid dikarantina)`
-            : ''
-        }.`,
-        'success'
-      );
-    } catch (err) {
-      showToastMessage(
-        `File backup JSON tidak valid: ${(err as Error).message}`,
-        'warning'
-      );
-    } finally {
-      e.target.value = '';
-    }
   };
 
   const filteredSavedSurveys = useMemo(() => {
@@ -669,41 +655,6 @@ export default function HyCareFloorSurveyPage() {
                   </span>
                 </button>
               </div>
-
-              {/* Indikator Cloud Sync Lintas Laptop */}
-              <button
-                type="button"
-                onClick={() => void performCloudSync()}
-                title={
-                  cloudStatus === 'CLOUD_SYNCED'
-                    ? `Data sinkron antar laptop (${lastSyncNote}). Klik untuk sinkron ulang.`
-                    : 'Klik untuk sinkronisasi dengan Cloud'
-                }
-                className={`inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-xs font-semibold transition ${
-                  cloudStatus === 'CLOUD_SYNCED'
-                    ? 'bg-emerald-900/70 border-emerald-400/40 text-emerald-100 hover:bg-emerald-800'
-                    : cloudStatus === 'SYNCING'
-                    ? 'bg-cyan-900/60 border-cyan-400/40 text-cyan-100'
-                    : 'bg-amber-900/60 border-amber-400/40 text-amber-100'
-                }`}
-              >
-                {cloudStatus === 'SYNCING' ? (
-                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                ) : cloudStatus === 'CLOUD_SYNCED' ? (
-                  <Cloud className="h-3.5 w-3.5 text-emerald-300" />
-                ) : (
-                  <CloudOff className="h-3.5 w-3.5 text-amber-300" />
-                )}
-                <span className="hidden sm:inline">
-                  {cloudStatus === 'CLOUD_SYNCED'
-                    ? 'Cloud Sync'
-                    : cloudStatus === 'SYNCING'
-                    ? 'Syncing...'
-                    : cloudStatus === 'LOCAL_ONLY'
-                    ? 'Mode Lokal'
-                    : 'Offline'}
-                </span>
-              </button>
             </div>
           </div>
         </header>
@@ -737,8 +688,9 @@ export default function HyCareFloorSurveyPage() {
                   <div className="flex items-center gap-2 text-slate-600">
                     <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                     <span>
-                      <strong>Auto-Save Aktif</strong> — Data tidak hilang saat di-refresh
-                      {draftSavedAt
+                      <strong>Auto-Save Aktif</strong> —{' '}
+                      {isAutoSaving ? 'Menyimpan otomatis...' : 'Tersimpan otomatis'}
+                      {draftSavedAt && !isAutoSaving
                         ? ` (${new Date(draftSavedAt).toLocaleTimeString('id-ID')})`
                         : ''}
                     </span>
@@ -1205,9 +1157,7 @@ export default function HyCareFloorSurveyPage() {
                         <Save className="h-4 w-4" />
                       )}
                       <span>
-                        {isSaving
-                          ? 'Menyimpan & Sinkron...'
-                          : 'Simpan & Sinkronkan ke Cloud'}
+                        {isSaving ? 'Menyimpan...' : 'Simpan Survei'}
                       </span>
                     </button>
 
@@ -1276,77 +1226,6 @@ export default function HyCareFloorSurveyPage() {
 
           {activeTab === 'saved' && (
             <div className="space-y-5">
-              {/* Banner Cloud Sync & Backup */}
-              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div className="flex items-start sm:items-center gap-3">
-                  <div
-                    className={`p-2.5 rounded-xl shrink-0 ${
-                      cloudStatus === 'CLOUD_SYNCED'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-amber-100 text-amber-800'
-                    }`}
-                  >
-                    {cloudStatus === 'CLOUD_SYNCED' ? (
-                      <Cloud className="h-5 w-5" />
-                    ) : (
-                      <CloudOff className="h-5 w-5" />
-                    )}
-                  </div>
-                  <div>
-                    <h2 className="text-sm font-bold text-slate-900">
-                      Data Survei Tersimpan &amp; Sinkronisasi Lintas Laptop
-                    </h2>
-                    <p className="text-xs text-slate-500">
-                      {cloudStatus === 'CLOUD_SYNCED'
-                        ? `Terhubung ke Cloud Supabase (Sinkron otomatis antar laptop). ${lastSyncNote}`
-                        : isSupabaseConfigured()
-                        ? 'Sedang dalam mode offline/lokal. Klik "Sinkron Sekarang" saat internet aktif.'
-                        : 'Mode LocalStorage aktif (data tersimpan aman di browser ini).'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void performCloudSync()}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition"
-                  >
-                    <RefreshCw
-                      className={`h-3.5 w-3.5 ${
-                        cloudStatus === 'SYNCING' ? 'animate-spin' : ''
-                      }`}
-                    />
-                    <span>Sinkron Sekarang</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleDownloadJsonBackup}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>Backup JSON</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => jsonFileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition"
-                  >
-                    <Upload className="h-3.5 w-3.5" />
-                    <span>Import JSON</span>
-                  </button>
-                  <input
-                    ref={jsonFileInputRef}
-                    type="file"
-                    accept="application/json"
-                    onChange={(e) => void handleImportJsonBackup(e)}
-                    className="hidden"
-                  />
-                </div>
-              </div>
-
               {/* Filter & Pencarian */}
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex flex-1 items-center gap-3 flex-wrap">
@@ -1394,8 +1273,7 @@ export default function HyCareFloorSurveyPage() {
                     Belum Ada Survei Gedung Tersimpan
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
-                    Isi data gedung, lantai, dan unit di tab <strong>Input Survei (Per Lantai)</strong>, lalu klik{' '}
-                    <strong>&ldquo;Simpan &amp; Sinkronkan ke Cloud&rdquo;</strong>.
+                    Isi nama gedung, lantai, dan unit di tab <strong>Input Survei (Per Lantai)</strong> — data akan tersimpan otomatis.
                   </p>
                   <button
                     type="button"
@@ -1418,23 +1296,10 @@ export default function HyCareFloorSurveyPage() {
                         <div className="space-y-2.5">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="text-[10px] text-slate-400 font-medium">
-                                  Diperbarui:{' '}
-                                  {new Date(rec.updatedAtUtc).toLocaleString('id-ID')}
-                                </span>
-                                <span
-                                  className={`px-2 py-0.2 rounded-full text-[10px] font-bold border ${
-                                    rec.syncStatus === 'SYNCED'
-                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                      : 'bg-amber-50 text-amber-800 border-amber-200'
-                                  }`}
-                                >
-                                  {rec.syncStatus === 'SYNCED'
-                                    ? 'Tersinkron Cloud'
-                                    : 'Lokal / Menunggu Sync'}
-                                </span>
-                              </div>
+                              <span className="text-[10px] text-slate-400 font-medium block">
+                                Diperbarui:{' '}
+                                {new Date(rec.updatedAtUtc).toLocaleString('id-ID')}
+                              </span>
                               <h4 className="text-base font-bold text-slate-900 mt-1 break-words">
                                 {rec.namaGedung}
                               </h4>

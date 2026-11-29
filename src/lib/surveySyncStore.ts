@@ -357,10 +357,11 @@ export async function syncSurveysWithCloud(): Promise<CloudSyncReport> {
 }
 
 /**
- * Menyimpan atau memperbarui satu data gedung ke LocalStorage (instan) dan langsung push ke Supabase.
+ * Menyimpan atau memperbarui satu data gedung ke penyimpanan lokal (instan) dan langsung push ke database sinkronisasi.
  */
 export async function upsertSurveyRecord(
-  survey: BuildingFloorSurvey
+  survey: BuildingFloorSurvey,
+  options?: { preserveUpdatedAt?: boolean }
 ): Promise<{
   savedRecord: BuildingFloorSurvey;
   allSurveys: BuildingFloorSurvey[];
@@ -368,9 +369,13 @@ export async function upsertSurveyRecord(
   errorMessage?: string;
 }> {
   const nowUtc = new Date().toISOString();
+  const targetUpdatedAt =
+    options?.preserveUpdatedAt && survey.updatedAtUtc
+      ? survey.updatedAtUtc
+      : nowUtc;
   const pendingRecord: BuildingFloorSurvey = {
     ...survey,
-    updatedAtUtc: nowUtc,
+    updatedAtUtc: targetUpdatedAt,
     syncStatus: isSupabaseConfigured() ? 'PENDING_SYNC' : 'LOCAL_ONLY',
   };
 

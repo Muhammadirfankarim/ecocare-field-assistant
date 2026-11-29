@@ -25,7 +25,9 @@ import {
 } from '@/lib/exportSurvey';
 import {
   importSurveysJsonBackup,
+  loadLocalSurveys,
   mergeLocalAndRemoteSurveys,
+  upsertSurveyRecord,
 } from '@/lib/surveySyncStore';
 import { BuildingFloorSurvey, RoomCategory, SurveyLocationRow } from '@/types/floorSurvey';
 
@@ -398,6 +400,44 @@ describe('Hybrid Sync & JSON Quarantine Contracts', () => {
     expect(result.imported.length).toBe(1);
     expect(result.quarantined.length).toBe(1);
     expect(result.quarantined[0].id).toBe('CORRUPT-1');
+  });
+
+  it('preserves survey.updatedAtUtc deterministically during auto-save upsert', async () => {
+    const store = new Map<string, string>();
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    (globalThis as { window?: unknown }).window = {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          store.set(k, String(v));
+        },
+        removeItem: (k: string) => {
+          store.delete(k);
+        },
+      },
+    };
+
+    try {
+      const fixedTs = '2026-11-29T10:15:30.000Z';
+      const survey: BuildingFloorSurvey = {
+        ...createEmptyBuildingSurvey(),
+        id: 'AUTO-SAVE-01',
+        namaGedung: 'Menara AutoSave',
+        updatedAtUtc: fixedTs,
+      };
+
+      const res = await upsertSurveyRecord(survey, { preserveUpdatedAt: true });
+      expect(res.savedRecord.updatedAtUtc).toBe(fixedTs);
+      expect(res.allSurveys).toHaveLength(1);
+      expect(res.allSurveys[0].id).toBe('AUTO-SAVE-01');
+      expect(loadLocalSurveys()[0]?.updatedAtUtc).toBe(fixedTs);
+    } finally {
+      if (prevWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        (globalThis as { window?: unknown }).window = prevWindow;
+      }
+    }
   });
 });
 
