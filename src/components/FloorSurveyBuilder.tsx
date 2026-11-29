@@ -1,7 +1,7 @@
 // src/components/FloorSurveyBuilder.tsx
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Building2,
   ChevronDown,
@@ -39,6 +39,7 @@ import {
 import {
   buildFloorOptions,
   getRowTotalUnits,
+  parseTypedFloorInput,
   sortSurveyLocations,
 } from '@/lib/floorSurveySchema';
 import { createDefaultDiagnosticParams } from '@/lib/roomDiagnosticEngine';
@@ -113,6 +114,81 @@ export default function FloorSurveyBuilder({
       }
     );
   }, [floorOptions, selectedFloorKey]);
+
+  const [floorInputText, setFloorInputText] = useState<string>(() =>
+    activeFloorOption.isSpecial
+      ? activeFloorOption.floorKey
+      : String(activeFloorOption.floorNumber)
+  );
+  const [floorInputInvalid, setFloorInputInvalid] = useState<boolean>(false);
+  const isFloorInputFocusedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (!isFloorInputFocusedRef.current) {
+      setFloorInputText(
+        activeFloorOption.isSpecial
+          ? activeFloorOption.floorKey
+          : String(activeFloorOption.floorNumber)
+      );
+      setFloorInputInvalid(false);
+    }
+  }, [
+    activeFloorOption.floorKey,
+    activeFloorOption.floorNumber,
+    activeFloorOption.isSpecial,
+  ]);
+
+  const handleFloorTextChange = (val: string) => {
+    setFloorInputText(val);
+    const trimmed = val.trim();
+    if (!trimmed) {
+      setFloorInputInvalid(false);
+      return;
+    }
+
+    const parsed = parseTypedFloorInput(trimmed);
+    if (!parsed) {
+      setFloorInputInvalid(true);
+      return;
+    }
+
+    setFloorInputInvalid(false);
+    if (parsed.isSpecial && parsed.specialCode) {
+      const code = parsed.specialCode;
+      if (!survey.includeSpecialFloors.includes(code)) {
+        onUpdateSurvey((prev) =>
+          prev.includeSpecialFloors.includes(code)
+            ? prev
+            : {
+                ...prev,
+                includeSpecialFloors: [...prev.includeSpecialFloors, code],
+              }
+        );
+      }
+      onSelectFloorKey(code);
+    } else {
+      if (parsed.floorNumber > survey.totalFloors) {
+        onUpdateSurvey((prev) => ({
+          ...prev,
+          totalFloors: Math.max(
+            prev.totalFloors,
+            Math.min(200, parsed.floorNumber)
+          ),
+        }));
+      }
+      onSelectFloorKey(parsed.floorKey);
+    }
+  };
+
+  const commitFloorInputNormalization = () => {
+    isFloorInputFocusedRef.current = false;
+    setFloorInputInvalid(false);
+    setFloorInputText(
+      activeFloorOption.isSpecial
+        ? activeFloorOption.floorKey
+        : String(activeFloorOption.floorNumber)
+    );
+  };
 
   const floorStatsMap = useMemo(() => {
     const map = new Map<
@@ -583,30 +659,81 @@ export default function FloorSurveyBuilder({
           </div>
         )}
 
-        {/* Dropdown Utama Lantai + Salin dari Lantai Lain */}
+        {/* Input Ketik Langsung Nomor Lantai + Dropdown Opsional + Salin Lantai */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
           <div className="md:col-span-7">
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Pilih Lantai yang Sedang Disurvei *
-            </label>
-            <select
-              value={activeFloorOption.floorKey}
-              onChange={(e) => onSelectFloorKey(e.target.value)}
-              className="w-full rounded-xl border-2 border-emerald-600/70 bg-emerald-50/30 px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-500/20 outline-none cursor-pointer"
+            <label
+              htmlFor="hycare-floor-type-input"
+              className="block text-xs font-bold text-slate-700 mb-1"
             >
-              {floorOptions.map((opt) => {
-                const stats = floorStatsMap.get(opt.floorKey);
-                const suffix = stats
-                  ? ` — ✓ ${stats.locationCount} Lokasi · ${stats.unitCount} Unit`
-                  : ' (Belum terdata)';
-                return (
-                  <option key={opt.floorKey} value={opt.floorKey}>
-                    {opt.floorLabel}
-                    {suffix}
-                  </option>
-                );
-              })}
-            </select>
+              Ketik atau Pilih Lantai *
+            </label>
+            <div className="flex gap-2 items-stretch">
+              <div className="relative flex-1 min-w-[140px]">
+                <input
+                  id="hycare-floor-type-input"
+                  type="text"
+                  list="hycare-floor-datalist"
+                  value={floorInputText}
+                  onFocus={(e) => {
+                    isFloorInputFocusedRef.current = true;
+                    e.currentTarget.select();
+                  }}
+                  onChange={(e) => handleFloorTextChange(e.target.value)}
+                  onBlur={commitFloorInputNormalization}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      commitFloorInputNormalization();
+                      e.currentTarget.blur();
+                    }
+                  }}
+                  placeholder="Ketik: 1, 26, GF, B1..."
+                  className={`w-full rounded-xl border-2 px-3.5 py-2.5 pr-24 text-sm font-extrabold outline-none transition ${
+                    floorInputInvalid
+                      ? 'border-amber-500 bg-amber-50/40 text-amber-950 focus:ring-2 focus:ring-amber-400/20'
+                      : 'border-emerald-600/70 bg-emerald-50/30 text-slate-900 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-500/20'
+                  }`}
+                />
+                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[10px] font-extrabold">
+                  {activeFloorOption.floorLabel}
+                </span>
+                <datalist id="hycare-floor-datalist">
+                  {floorOptions.map((opt) => (
+                    <option
+                      key={opt.floorKey}
+                      value={opt.isSpecial ? opt.floorKey : String(opt.floorNumber)}
+                      label={opt.floorLabel}
+                    />
+                  ))}
+                </datalist>
+              </div>
+
+              <select
+                aria-label="Pilih lantai dari daftar"
+                value={activeFloorOption.floorKey}
+                onChange={(e) => onSelectFloorKey(e.target.value)}
+                className="w-36 sm:w-44 rounded-xl border border-slate-300 bg-white px-2.5 py-2.5 text-xs font-bold text-slate-700 focus:border-emerald-700 outline-none cursor-pointer"
+              >
+                {floorOptions.map((opt) => {
+                  const stats = floorStatsMap.get(opt.floorKey);
+                  const suffix = stats
+                    ? ` (✓ ${stats.unitCount} unit)`
+                    : '';
+                  return (
+                    <option key={opt.floorKey} value={opt.floorKey}>
+                      {opt.floorLabel}
+                      {suffix}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+            {floorInputInvalid && (
+              <p className="mt-1 text-[10px] font-semibold text-amber-700">
+                Masukkan angka 1–200 atau kode lantai khusus (B3, B2, B1, LG, GF, MZ, RF).
+              </p>
+            )}
           </div>
 
           <div className="md:col-span-5">

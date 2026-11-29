@@ -249,6 +249,69 @@ export function buildFloorOptions(
   return options;
 }
 
+export interface ParsedFloorInput {
+  floorKey: string;
+  floorNumber: number;
+  isSpecial: boolean;
+  specialCode?: SpecialFloorCode;
+}
+
+const SPECIAL_FLOOR_ALIASES: Record<string, SpecialFloorCode> = {
+  B3: 'B3',
+  'BASEMENT 3': 'B3',
+  B2: 'B2',
+  'BASEMENT 2': 'B2',
+  B1: 'B1',
+  'BASEMENT 1': 'B1',
+  BASEMENT: 'B1',
+  LG: 'LG',
+  'LOWER GROUND': 'LG',
+  GF: 'GF',
+  G: 'GF',
+  GROUND: 'GF',
+  'GROUND FLOOR': 'GF',
+  DASAR: 'GF',
+  MZ: 'MZ',
+  MEZ: 'MZ',
+  MEZZANINE: 'MZ',
+  RF: 'RF',
+  ROOF: 'RF',
+  ROOFTOP: 'RF',
+};
+
+/**
+ * Mengurai input ketik langsung nomor lantai ("26", "Lt. 24", "F5") atau kode khusus ("GF", "B1", "MZ", "RF").
+ */
+export function parseTypedFloorInput(raw: string): ParsedFloorInput | null {
+  const normalized = raw.trim().replace(/\s+/g, ' ').toUpperCase();
+  if (!normalized) return null;
+
+  const specialCode = SPECIAL_FLOOR_ALIASES[normalized];
+  if (specialCode) {
+    const meta = SPECIAL_FLOOR_METADATA[specialCode];
+    return {
+      floorKey: specialCode,
+      floorNumber: meta.floorNumber,
+      isSpecial: true,
+      specialCode,
+    };
+  }
+
+  const numMatch = /^(?:LANTAI|LT\.?|F)?\s*(\d{1,3})$/.exec(normalized);
+  if (!numMatch) return null;
+
+  const n = Number(numMatch[1]);
+  if (!Number.isInteger(n) || n < 1 || n > 200) {
+    return null;
+  }
+
+  return {
+    floorKey: `F${n}`,
+    floorNumber: n,
+    isSpecial: false,
+  };
+}
+
 /**
  * Mengurutkan baris lokasi secara konsisten berdasarkan nomor lantai lalu sortOrder.
  */
