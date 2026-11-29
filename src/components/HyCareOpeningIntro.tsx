@@ -465,7 +465,7 @@ export default function HyCareOpeningIntro({
             ? 'Suara Mati'
             : audioState.isVoiceoverActive && audioState.activeVoiceoverLabel
             ? `VO: ${audioState.activeVoiceoverLabel}`
-            : 'Musik HyCare'}
+            : 'Suara Intro'}
         </span>
         {!audioState.isMuted && (
           <span
@@ -473,9 +473,7 @@ export default function HyCareOpeningIntro({
             className={`h-2 w-2 rounded-full shrink-0 ${
               audioState.isVoiceoverActive
                 ? 'bg-cyan-300 animate-ping'
-                : audioState.isPlayingBgm
-                ? 'bg-emerald-400'
-                : 'bg-emerald-400/50'
+                : 'bg-emerald-400/60'
             }`}
           />
         )}
@@ -562,7 +560,7 @@ export default function HyCareOpeningIntro({
             </button>
 
             <p className="mt-4 text-[11px] sm:text-xs font-medium text-emerald-200/65">
-              Klik di mana saja atau tekan Enter untuk memulai dengan audio
+              Klik di mana saja atau tekan Enter untuk memulai dengan suara sambutan
             </p>
           </div>
         ) : (

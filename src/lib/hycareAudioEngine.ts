@@ -1,10 +1,10 @@
 // src/lib/hycareAudioEngine.ts
 /**
- * HyCare Persistent HTML5 Audio & Voiceover Engine
+ * HyCare Onboarding Voiceover & Chime Audio Engine
  *
  * Uses pre-rendered WAV assets via direct HTMLAudioElement playback (avoiding
- * Chromium's aggressive Web Audio suspension on fresh page load) with smooth
- * 60fps requestAnimationFrame volume ducking and automatic Web Speech Tier-2 fallback.
+ * Chromium's aggressive Web Audio suspension on fresh page load) with
+ * automatic Web Speech Tier-2 fallback. Background music (BGM) is disabled.
  */
 
 export interface HyCareAudioState {
@@ -20,7 +20,6 @@ type AudioListener = (state: HyCareAudioState) => void;
 type VoiceoverKey = 'WELCOME' | 'LOGIN';
 
 const AUDIO_URLS = {
-  BGM: '/audio/hycare-ambient-bgm.wav',
   WELCOME: '/audio/welcome-to-hycare.wav',
   LOGIN: '/audio/lets-get-into-work.wav',
   CHIME: '/audio/login-chime.wav',
@@ -44,8 +43,6 @@ const VOICEOVER_META: Record<
   },
 };
 
-const BGM_NORMAL_VOL = 0.42;
-const BGM_DUCKED_VOL = 0.06;
 const CHIME_VOL = 0.45;
 const WELCOME_WATCHDOG_MS = 2600;
 const LOGIN_WATCHDOG_MS = 2600;
@@ -53,15 +50,12 @@ const SPEECH_START_TIMEOUT_MS = 650;
 const SPEECH_WATCHDOG_MS = 4000;
 
 class HyCareAudioEngine {
-  private bgmAudio: HTMLAudioElement | null = null;
   private welcomeAudio: HTMLAudioElement | null = null;
   private loginAudio: HTMLAudioElement | null = null;
   private chimeAudio: HTMLAudioElement | null = null;
 
-  private rampRafId: number | null = null;
   private voSeq = 0;
   private watchdogTimerId: number | null = null;
-  private releaseTimerId: number | null = null;
   private speechStartTimerId: number | null = null;
   private activeUtterance: SpeechSynthesisUtterance | null = null;
 
@@ -110,22 +104,11 @@ class HyCareAudioEngine {
 
   private ensureAudioElements(): boolean {
     if (!this.isBrowser()) return false;
-    if (this.bgmAudio && this.welcomeAudio && this.loginAudio && this.chimeAudio) {
+    if (this.welcomeAudio && this.loginAudio && this.chimeAudio) {
       return true;
     }
 
     try {
-      const bgm = new Audio(AUDIO_URLS.BGM);
-      bgm.loop = true;
-      bgm.preload = 'auto';
-      bgm.volume = this.state.isMuted
-        ? 0
-        : this.state.isVoiceoverActive
-        ? BGM_DUCKED_VOL
-        : BGM_NORMAL_VOL;
-      bgm.onplay = () => this.setState({ isPlayingBgm: true });
-      bgm.onpause = () => this.setState({ isPlayingBgm: false });
-
       const welcome = new Audio(AUDIO_URLS.WELCOME);
       welcome.preload = 'auto';
       welcome.volume = 1.0;
@@ -138,17 +121,15 @@ class HyCareAudioEngine {
       chime.preload = 'auto';
       chime.volume = CHIME_VOL;
 
-      this.bgmAudio = bgm;
       this.welcomeAudio = welcome;
       this.loginAudio = login;
       this.chimeAudio = chime;
 
-      bgm.load();
       welcome.load();
       login.load();
       chime.load();
 
-      this.setState({ isInitialized: true });
+      this.setState({ isInitialized: true, isPlayingBgm: false });
       return true;
     } catch (err) {
       console.warn('[HyCareAudio] Failed to initialize audio elements:', err);
@@ -156,71 +137,11 @@ class HyCareAudioEngine {
     }
   }
 
-  private clampVol(value: number): number {
-    return Math.max(0, Math.min(1, value));
-  }
-
-  private cancelVolumeRamp(): void {
-    if (this.rampRafId !== null && this.isBrowser()) {
-      window.cancelAnimationFrame(this.rampRafId);
-      this.rampRafId = null;
-    }
-  }
-
-  /**
-   * Smooth 60fps cubic ease-out volume interpolation on bgmAudio.
-   */
-  private rampBgmVolume(targetVol: number, durationMs: number): void {
-    if (!this.isBrowser() || !this.bgmAudio) return;
-
-    this.cancelVolumeRamp();
-    const audio = this.bgmAudio;
-    const clampedTarget = this.clampVol(targetVol);
-    const startVol = audio.volume;
-
-    if (durationMs <= 0 || Math.abs(clampedTarget - startVol) < 0.002) {
-      audio.volume = clampedTarget;
-      return;
-    }
-
-    const startTime = performance.now();
-
-    const step = (now: number) => {
-      const elapsed = now - startTime;
-      const t = Math.min(1, elapsed / durationMs);
-      // Smooth ease-out curve
-      const eased = 1 - Math.pow(1 - t, 3);
-      audio.volume = this.clampVol(startVol + (clampedTarget - startVol) * eased);
-
-      if (t < 1) {
-        this.rampRafId = window.requestAnimationFrame(step);
-      } else {
-        this.rampRafId = null;
-      }
-    };
-
-    this.rampRafId = window.requestAnimationFrame(step);
-  }
-
-  private duckBgm(durationMs = 150): void {
-    if (this.state.isMuted) return;
-    this.rampBgmVolume(BGM_DUCKED_VOL, durationMs);
-  }
-
-  private unduckBgm(durationMs = 750): void {
-    if (this.state.isMuted) return;
-    this.rampBgmVolume(BGM_NORMAL_VOL, durationMs);
-  }
-
   private clearVoTimers(): void {
     if (!this.isBrowser()) return;
     if (this.watchdogTimerId !== null) {
       window.clearTimeout(this.watchdogTimerId);
       this.watchdogTimerId = null;
-    }
-    if (this.releaseTimerId !== null) {
-      window.clearTimeout(this.releaseTimerId);
-      this.releaseTimerId = null;
     }
     if (this.speechStartTimerId !== null) {
       window.clearTimeout(this.speechStartTimerId);
@@ -241,25 +162,6 @@ class HyCareAudioEngine {
       }
     }
     this.activeUtterance = null;
-  }
-
-  private async ensureBgmPlaying(): Promise<boolean> {
-    if (!this.ensureAudioElements() || !this.bgmAudio || this.state.isMuted) {
-      return false;
-    }
-    if (!this.bgmAudio.paused) {
-      return true;
-    }
-    try {
-      this.bgmAudio.volume = this.state.isVoiceoverActive
-        ? BGM_DUCKED_VOL
-        : BGM_NORMAL_VOL;
-      await this.bgmAudio.play();
-      this.setState({ isPlayingBgm: true, isAutoplayBlocked: false });
-      return true;
-    } catch {
-      return false;
-    }
   }
 
   private selectEnglishVoice(): SpeechSynthesisVoice | null {
@@ -408,14 +310,8 @@ class HyCareAudioEngine {
         isVoiceoverActive: false,
         activeVoiceoverLabel: null,
       });
-
-      this.releaseTimerId = window.setTimeout(() => {
-        if (seq !== this.voSeq) return;
-        this.unduckBgm(750);
-      }, 120);
     };
 
-    this.duckBgm(150);
     this.setState({
       isVoiceoverActive: true,
       activeVoiceoverLabel: meta.label,
@@ -470,7 +366,6 @@ class HyCareAudioEngine {
         activeVoiceoverLabel: null,
         isAutoplayBlocked: true,
       });
-      this.unduckBgm(350);
     }
     return false;
   }
@@ -494,7 +389,7 @@ class HyCareAudioEngine {
   }
 
   /**
-   * Preloads all WAV assets during the GATE stage so Tap-to-Enter playback is instantaneous.
+   * Preloads intro WAV assets during the GATE stage so Tap-to-Enter playback is instantaneous.
    */
   public preloadAll(): void {
     if (!this.isBrowser()) return;
@@ -504,7 +399,7 @@ class HyCareAudioEngine {
   /**
    * Called synchronously inside the "Tap to Enter" user gesture handler.
    * Zero awaits prior to .play() so Edge, Chrome, Safari & mobile WebViews
-   * always honor the user activation token for both BGM and "Welcome to HyCare".
+   * always honor the user activation token for "Welcome to HyCare".
    */
   public startExperienceFromGate(): void {
     if (!this.isBrowser()) return;
@@ -516,23 +411,7 @@ class HyCareAudioEngine {
     this.voSeq += 1;
     const seq = this.voSeq;
     this.clearVoTimers();
-    this.cancelVolumeRamp();
     this.stopVoiceElements();
-
-    // Start ambient BGM synchronously at ducked gain while VO speaks
-    if (this.bgmAudio) {
-      try {
-        this.bgmAudio.volume = BGM_DUCKED_VOL;
-        void this.bgmAudio
-          .play()
-          .then(() => {
-            this.setState({ isPlayingBgm: true, isAutoplayBlocked: false });
-          })
-          .catch(() => undefined);
-      } catch {
-        // Ignore
-      }
-    }
 
     const meta = VOICEOVER_META.WELCOME;
     const finishVoiceover = () => {
@@ -547,11 +426,6 @@ class HyCareAudioEngine {
         isVoiceoverActive: false,
         activeVoiceoverLabel: null,
       });
-
-      this.releaseTimerId = window.setTimeout(() => {
-        if (seq !== this.voSeq) return;
-        this.unduckBgm(750);
-      }, 120);
     };
 
     if (this.welcomeAudio) {
@@ -610,7 +484,7 @@ class HyCareAudioEngine {
 
   /**
    * Called immediately on mount when HyCareOpeningIntro renders without gate.
-   * Launches BGM + "Welcome to HyCare" straight away via direct HTMLAudioElement.
+   * Launches "Welcome to HyCare" straight away via direct HTMLAudioElement.
    */
   public async tryStartOpeningAudio(): Promise<void> {
     if (!this.isBrowser()) return;
@@ -621,13 +495,11 @@ class HyCareAudioEngine {
 
     if (this.state.isMuted) return;
 
-    const bgmPromise = this.ensureBgmPlaying();
     const voSuccess = await this.triggerOpeningVoiceover();
-    const bgmSuccess = await bgmPromise;
 
     if (!voSuccess && !this.hasPlayedOpeningVo && !this.hasSupersededOpeningVo) {
       this.setState({ isAutoplayBlocked: true });
-    } else if (bgmSuccess) {
+    } else if (voSuccess) {
       this.setState({ isAutoplayBlocked: false });
     }
   }
@@ -639,14 +511,12 @@ class HyCareAudioEngine {
     if (!this.isBrowser() || this.state.isMuted) return;
     this.ensureAudioElements();
 
-    const bgmPromise = this.ensureBgmPlaying();
     await this.triggerOpeningVoiceover();
-    await bgmPromise;
   }
 
   /**
    * Called synchronously on "Click Here — Login sebagai Sales".
-   * Plays login chime + "Let's get into work" with dynamic ducking persisting into Home.
+   * Plays login chime + "Let's get into work" voiceover cleanly without background music.
    */
   public async playLoginSequence(): Promise<void> {
     if (!this.isBrowser()) return;
@@ -667,19 +537,6 @@ class HyCareAudioEngine {
 
     this.ensureAudioElements();
 
-    // Start BGM & chime synchronously inside the click gesture
-    if (this.bgmAudio && this.bgmAudio.paused) {
-      try {
-        this.bgmAudio.volume = BGM_DUCKED_VOL;
-        void this.bgmAudio
-          .play()
-          .then(() => this.setState({ isPlayingBgm: true }))
-          .catch(() => undefined);
-      } catch {
-        // Ignore
-      }
-    }
-
     if (this.chimeAudio) {
       try {
         this.chimeAudio.currentTime = 0;
@@ -694,7 +551,7 @@ class HyCareAudioEngine {
   }
 
   /**
-   * Toggles mute/unmute cleanly from both Intro and Home header controls.
+   * Toggles mute/unmute cleanly on Intro voiceover & chime controls.
    */
   public async toggleMute(): Promise<void> {
     if (!this.isBrowser()) return;
@@ -705,7 +562,6 @@ class HyCareAudioEngine {
     if (nextMuted) {
       this.voSeq += 1;
       this.clearVoTimers();
-      this.cancelVolumeRamp();
       this.stopVoiceElements();
       if ('speechSynthesis' in window) {
         try {
@@ -715,10 +571,6 @@ class HyCareAudioEngine {
         }
       }
 
-      if (this.bgmAudio) {
-        this.bgmAudio.volume = 0;
-        this.bgmAudio.pause();
-      }
       if (this.chimeAudio) {
         try {
           this.chimeAudio.pause();
@@ -738,21 +590,12 @@ class HyCareAudioEngine {
     }
 
     this.setState({ isMuted: false });
-    const started = await this.ensureBgmPlaying();
-    if (started) {
-      this.rampBgmVolume(BGM_NORMAL_VOL, 350);
-    }
   }
 
   public dispose(): void {
     this.voSeq += 1;
     this.clearVoTimers();
-    this.cancelVolumeRamp();
     this.stopVoiceElements();
-    if (this.bgmAudio) {
-      this.bgmAudio.pause();
-      this.bgmAudio = null;
-    }
     this.welcomeAudio = null;
     this.loginAudio = null;
     this.chimeAudio = null;

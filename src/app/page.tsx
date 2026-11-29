@@ -28,8 +28,6 @@ import {
   Sparkles,
   Trash2,
   Upload,
-  Volume2,
-  VolumeX,
   X,
 } from 'lucide-react';
 import {
@@ -75,7 +73,6 @@ import {
   triggerHaptic,
 } from '@/lib/nativeBridge';
 import HyCareOpeningIntro from '@/components/HyCareOpeningIntro';
-import { hycareAudio, HyCareAudioState } from '@/lib/hycareAudioEngine';
 import FloorSurveyBuilder from '@/components/FloorSurveyBuilder';
 import SurveyPremisesTable from '@/components/SurveyPremisesTable';
 import UnitInsightLegend from '@/components/UnitInsightLegend';
@@ -89,9 +86,6 @@ const QUICK_FLOOR_COUNTS = [1, 5, 10, 20, 40];
 export default function HyCareFloorSurveyPage() {
   const [showOpeningIntro, setShowOpeningIntro] = useState<boolean>(true);
   const [isHomeRevealed, setIsHomeRevealed] = useState<boolean>(false);
-  const [audioState, setAudioState] = useState<HyCareAudioState>(() =>
-    hycareAudio.getState()
-  );
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('survey');
   const [survey, setSurvey] = useState<BuildingFloorSurvey>(() =>
@@ -150,11 +144,6 @@ export default function HyCareFloorSurveyPage() {
     },
     []
   );
-
-  // Sinkronisasi state audio & ducking
-  useEffect(() => {
-    return hycareAudio.subscribe(setAudioState);
-  }, []);
 
   const performCloudSync = useCallback(async () => {
     if (!isSupabaseConfigured()) {
@@ -714,30 +703,6 @@ export default function HyCareFloorSurveyPage() {
                     ? 'Mode Lokal'
                     : 'Offline'}
                 </span>
-              </button>
-
-              {/* Tombol Audio */}
-              <button
-                type="button"
-                onClick={() => {
-                  void hycareAudio.toggleMute();
-                }}
-                aria-label={
-                  audioState.isMuted
-                    ? 'Aktifkan Musik Latar HyCare'
-                    : 'Matikan Musik Latar HyCare'
-                }
-                className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-xs font-semibold transition-all ${
-                  audioState.isMuted
-                    ? 'bg-emerald-950/60 border-white/10 text-emerald-100/70 hover:text-white hover:bg-white/10'
-                    : 'bg-emerald-900/70 border-emerald-400/40 text-emerald-100 hover:bg-emerald-800/80 shadow-sm'
-                }`}
-              >
-                {audioState.isMuted ? (
-                  <VolumeX className="h-4 w-4 text-emerald-200/70 shrink-0" />
-                ) : (
-                  <Volume2 className="h-4 w-4 text-emerald-300 shrink-0" />
-                )}
               </button>
             </div>
           </div>
