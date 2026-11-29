@@ -66,6 +66,121 @@ export type SpecialFloorCode = 'B3' | 'B2' | 'B1' | 'LG' | 'GF' | 'MZ' | 'RF';
 
 export type SyncStatus = 'LOCAL_ONLY' | 'PENDING_SYNC' | 'SYNCED' | 'SYNC_ERROR';
 
+// ---------------------------------------------------------------------------
+// PARAMETER DIAGNOSTIK STANDAR ECOCARE (PENGGANTI ASUMSI PEMILIHAN UNIT)
+// ---------------------------------------------------------------------------
+export type KondisiPipa = 'NONE' | 'PIPA_MANUAL' | 'PIPA_TANAM';
+
+export type TipeWastafel =
+  | 'NONE'
+  | 'TRAFIK_PADAT'
+  | 'TRAFIK_GREEN'
+  | 'TOUCHLESS_AUTO';
+
+export type TipeDispenserOtomatis =
+  | 'AUTO_STAINLESS'
+  | 'AUTO_AK1255'
+  | 'AUTO_1017T'
+  | 'AUTO_SP811_WALL';
+
+export type MetodePengeringTangan =
+  | 'NONE'
+  | 'MULTIFOLD_EMD'
+  | 'HAND_DRYER_EHD'
+  | 'BOTH_EMD_EHD';
+
+export type TipeHandDryer =
+  | 'JET_MINI_AK2822'
+  | 'COFFEEMAKER'
+  | 'HANDS_IN_DUAL';
+
+export type TipeSanitaryBin = 'AUTOLID_SENSOR' | 'MANUAL_PEDAL';
+
+export type TipeSabunShower = 'LUXURY_MILK' | 'SABUN_3IN1';
+
+export type KondisiScentingLobi =
+  | 'NONE'
+  | 'SMALL_100'
+  | 'STANDALONE_300'
+  | 'FREESTANDING_3000'
+  | 'HVAC_5000'
+  | 'WATERBASE_EWB'
+  | 'LCD_SPRAY';
+
+export type DayaListrikScent = 'AUTO' | 'LOW_POWER' | 'HIGH_POWER';
+
+export type PengharumRuang =
+  | 'NONE'
+  | 'LCD_SPRAY'
+  | 'EAF_BLOWER'
+  | 'EWB_WATERBASE'
+  | 'EMB_ESSENTIAL'
+  | 'SCENT_A80'
+  | 'SCENT_D300';
+
+export interface RoomDiagnosticParams {
+  // Toilet & Wastafel
+  kondisiPipa: KondisiPipa;
+  jumlahUrinoirKloset: number;
+  pasangUrinalScreen: boolean;
+  jumlahUrinoir: number;
+  khawatirBakteriKloset: boolean;
+  autoSeatCleanerTouchless: boolean;
+  jumlahKlosetDuduk: number;
+  butuhSanitaryBin: boolean;
+  tipeSanitaryBin: TipeSanitaryBin;
+  jumlahKubikalWanita: number;
+  butuhTisuRoll: boolean;
+  jumlahBilikTisu: number;
+  tipeWastafel: TipeWastafel;
+  tipeDispenserOtomatis: TipeDispenserOtomatis;
+  jumlahWastafel: number;
+  metodePengeringTangan: MetodePengeringTangan;
+  tipeHandDryer: TipeHandDryer;
+  butuhSabunShower: boolean;
+  tipeSabunShower: TipeSabunShower;
+  jumlahShower: number;
+  // Lobby & Scenting Coverage
+  kondisiScentingLobi: KondisiScentingLobi;
+  dayaListrikScent: DayaListrikScent;
+  pintuMasukLicinDebu: boolean;
+  jumlahPintuMasuk: number;
+  // Koridor, Lift & Ruangan Umum/Klinik/Meeting
+  pengharumRuang: PengharumRuang;
+  jumlahTitikPengharum: number;
+  ruangSempitLift: boolean;
+  jumlahLift: number;
+  koridorPublikTerbuka: boolean;
+  jumlahTitikKoridor: number;
+  butuhKesetPintu: boolean;
+  // Pantry / Dapur
+  masalahLalat: boolean;
+  jumlahTitikLalat: number;
+  sabunPantryEkonomis: boolean;
+  kesetMinyakDapur: boolean;
+  handSanitizerOlahMakanan: boolean;
+  // Hand Sanitizer umum
+  butuhHandSanitizer: boolean;
+  jumlahHandSanitizer: number;
+}
+
+export interface RoomDiagnosticRecommendationItem {
+  unitId: string;
+  excelHeader: string;
+  qty: number;
+  variantLabel: string;
+  rationale: string;
+  warning?: string;
+}
+
+export interface RoomDiagnosticEvaluation {
+  units: Record<string, number>;
+  items: RoomDiagnosticRecommendationItem[];
+  technicalWarnings: string[];
+  autoNotesSummary: string;
+  lcdIntervalMinutes: number | null;
+}
+
 export interface EcoCareUnitSpec {
   id: string;
   excelHeader: string;
@@ -104,6 +219,7 @@ export interface SurveyLocationRow {
   displayLocation: string;
   units: Record<string, number>;
   notes: string;
+  diagnosticParams?: RoomDiagnosticParams;
   sortOrder: number;
   updatedAtUtc: string;
 }

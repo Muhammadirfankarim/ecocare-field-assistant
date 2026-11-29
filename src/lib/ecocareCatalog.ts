@@ -424,6 +424,24 @@ export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
     powerOrRefillSpec: 'Aktif wangi hingga 30 hari • Tanpa daya listrik',
     recommendedRooms: ['TOILET'],
   },
+  {
+    id: 'SHOWER_SOAP',
+    excelHeader: 'SHOWER SOAP',
+    shortLabel: 'Shower Soap 2-in-1',
+    officialName: 'ECOCARE SHOWER SOAP 2-IN-1',
+    shortCodeParen: '(SP829/819)',
+    category: 'HAND_HYGIENE_TISSUE',
+    categoryLabel: 'Cuci Tangan & Tisu',
+    hierarchy: 'MAIN_PRODUCT',
+    hierarchyLabel: 'Produk Utama',
+    summaryInsight:
+      'Dispenser sabun mandi cair & sampo (SP 829 1.000 ml atau SP 819 Mini 400 ml) dengan opsi refill Luxury White Milk (VIP) atau Sabun 3-in-1 (Gym/Hotel/Staf).',
+    sopPlacement:
+      'Pasang di dinding dalam bilik shower kamar mandi eksekutif, hotel, gym/fitness, atau ruang bilas staf.',
+    powerOrRefillSpec:
+      'SP 829 (1.000 ml) / SP 819 Mini (400 ml) • Refill White Milk (VIP) / 3-in-1',
+    recommendedRooms: ['TOILET'],
+  },
 ];
 
 export const UNIT_SPEC_BY_ID: Record<string, EcoCareUnitSpec> = Object.fromEntries(
