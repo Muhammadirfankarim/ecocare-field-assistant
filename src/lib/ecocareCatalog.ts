@@ -329,7 +329,7 @@ export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
     officialName: 'ECOCARE DOORMATS',
     shortCodeParen: '(EDM)',
     category: 'FLOOR_PEST_SUPPORT',
-    categoryLabel: 'Kebersihan Lantai & Hama',
+    categoryLabel: 'Proteksi Lantai & Area',
     hierarchy: 'SECONDARY_PRODUCT',
     hierarchyLabel: 'Produk Sekunder',
     summaryInsight:
@@ -346,7 +346,7 @@ export const ECOCARE_UNIT_CATALOG: EcoCareUnitSpec[] = [
     officialName: 'ECOFLIES INSECT CONTROL',
     shortCodeParen: '(EFL)',
     category: 'FLOOR_PEST_SUPPORT',
-    categoryLabel: 'Kebersihan Lantai & Hama',
+    categoryLabel: 'Proteksi Lantai & Area',
     hierarchy: 'SECONDARY_PRODUCT',
     hierarchyLabel: 'Produk Sekunder',
     summaryInsight:
@@ -472,7 +472,7 @@ export const UNIT_CATEGORY_META: Record<
     bgBadge: 'bg-teal-100 text-teal-800 border-teal-200',
   },
   FLOOR_PEST_SUPPORT: {
-    label: 'Kebersihan Lantai & Hama',
+    label: 'Proteksi Lantai & Area',
     color: '#d97706',
     bgBadge: 'bg-amber-100 text-amber-800 border-amber-200',
   },

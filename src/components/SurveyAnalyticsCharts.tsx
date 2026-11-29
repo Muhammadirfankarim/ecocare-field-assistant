@@ -54,6 +54,33 @@ export default function SurveyAnalyticsCharts({
     FLOOR_PEST_SUPPORT: fl.categoryTotals.FLOOR_PEST_SUPPORT || 0,
   }));
 
+  const stackedSeriesCandidates = [
+    {
+      dataKey: 'SCENTING_AIR' as const,
+      name: 'Pengharum',
+      color: UNIT_CATEGORY_META.SCENTING_AIR.color,
+    },
+    {
+      dataKey: 'HAND_HYGIENE_TISSUE' as const,
+      name: 'Sabun & Tisu',
+      color: UNIT_CATEGORY_META.HAND_HYGIENE_TISSUE.color,
+    },
+    {
+      dataKey: 'RESTROOM_SANITATION' as const,
+      name: 'Sanitasi Toilet',
+      color: UNIT_CATEGORY_META.RESTROOM_SANITATION.color,
+    },
+    {
+      dataKey: 'FLOOR_PEST_SUPPORT' as const,
+      name: 'Proteksi Lantai & Area',
+      color: UNIT_CATEGORY_META.FLOOR_PEST_SUPPORT.color,
+    },
+  ];
+
+  const activeStackedSeries = stackedSeriesCandidates.filter((series) =>
+    floorChartData.some((row) => row[series.dataKey] > 0)
+  );
+
   const unitRankData = analytics.unitSummaries.map((u) => ({
     name: u.unit.excelHeader,
     officialName: u.unit.officialName,
@@ -203,32 +230,20 @@ export default function SurveyAnalyticsCharts({
                       }}
                     />
                     <Legend wrapperStyle={{ fontSize: '11px' }} />
-                    <Bar
-                      dataKey="SCENTING_AIR"
-                      name="Pengharum"
-                      stackId="a"
-                      fill={UNIT_CATEGORY_META.SCENTING_AIR.color}
-                      radius={[0, 0, 0, 0]}
-                    />
-                    <Bar
-                      dataKey="HAND_HYGIENE_TISSUE"
-                      name="Sabun & Tisu"
-                      stackId="a"
-                      fill={UNIT_CATEGORY_META.HAND_HYGIENE_TISSUE.color}
-                    />
-                    <Bar
-                      dataKey="RESTROOM_SANITATION"
-                      name="Sanitasi Toilet"
-                      stackId="a"
-                      fill={UNIT_CATEGORY_META.RESTROOM_SANITATION.color}
-                    />
-                    <Bar
-                      dataKey="FLOOR_PEST_SUPPORT"
-                      name="Lantai & Hama"
-                      stackId="a"
-                      fill={UNIT_CATEGORY_META.FLOOR_PEST_SUPPORT.color}
-                      radius={[4, 4, 0, 0]}
-                    />
+                    {activeStackedSeries.map((series, idx) => (
+                      <Bar
+                        key={series.dataKey}
+                        dataKey={series.dataKey}
+                        name={series.name}
+                        stackId="a"
+                        fill={series.color}
+                        radius={
+                          idx === activeStackedSeries.length - 1
+                            ? [4, 4, 0, 0]
+                            : [0, 0, 0, 0]
+                        }
+                      />
+                    ))}
                   </BarChart>
                 </ResponsiveContainer>
               )}
